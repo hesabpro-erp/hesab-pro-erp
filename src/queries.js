@@ -1,0 +1,251 @@
+import { all, one } from './db.js';
+
+export function todayKpis() {
+  const sales = one(
+    `SELECT coalesce(sum(total),0) AS total, count(*) AS invoices
+     FROM sales WHERE date(created_at,'localtime') = date('now','localtime')`
+  );
+  const profit = one(
+    `SELECT coalesce(sum((si.unit_price - si.unit_cost) * si.qty),0) AS profit
+     FROM sale_items si JOIN sales s ON s.id = si.sale_id
+     WHERE date(s.created_at,'localtime') = date('now','localtime')`
+  );
+  const low = one(
+    `SELECT count(*) AS n FROM (
+       SELECT p.id, p.reorder_level, coalesce(sum(st.qty),0) AS qty
+       FROM products p LEFT JOIN stock st ON st.product_id = p.id
+       GROUP BY p.id
+     ) WHERE qty <= reorder_level`
+  );
+  const yesterday = one(
+    `SELECT coalesce(sum(total),0) AS total FROM sales
+     WHERE date(created_at,'localtime') = date('now','localtime','-1 day')`
+  );
+  const customers = one('SELECT count(*) AS n FROM customers');
+  const stockValue = one(
+    `SELECT coalesce(sum(st.qty * p.cost),0) AS v FROM stock st JOIN products p ON p.id = st.product_id`
+  );
+  return {
+    todaySales: sales.total,
+    invoicesToday: sales.invoices,
+    todayProfit: profit.profit,
+    lowStock: low.n,
+    yesterdaySales: yesterday.total,
+    customers: customers.n,
+    stockValue: stockValue.v,
+  };
+}
+
+export function dailySeries(days = 14) {
+  const rows = all(
+    `SELECT date(created_at,'localtime') AS day, sum(total) AS total, count(*) AS invoices
+     FROM sales
+     WHERE date(created_at,'localtime') >= date('now','localtime', ?)
+     GROUP BY day ORDER BY day`,
+    `-${days - 1} days`
+  );
+  const map = new Map(rows.map((r) => [r.day, r]));
+  const series = [];
+  for (let i = days - 1; i >= 0; i -= 1) {
+    const d = new Date();
+    d.setHours(12, 0, 0, 0);
+    d.setDate(d.getDate() - i);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const row = map.get(key);
+    series.push({ day: d.toISOString(), total: row ? row.total : 0, invoices: row ? row.invoices : 0 });
+  }
+  return series;
+}
+
+export function topProducts(limit = 6) {
+  return all(
+    `SELECT p.id, p.name, p.name_en, p.icon, p.unit, p.category,
+            coalesce(sum(si.qty),0) AS sold,
+            coalesce(sum(st.qty),0) AS qty
+     FROM products p
+     LEFT JOIN sale_items si ON si.product_id = p.id
+     LEFT JOIN stock st ON st.product_id = p.id
+     GROUP BY p.id
+     ORDER BY sold DESC
+     LIMIT ?`,
+    limit
+  );
+}
+
+export function featuredProducts(limit = 4) {
+  return all(
+    `SELECT p.id, p.name, p.icon, p.unit, p.category, coalesce(sum(st.qty),0) AS qty
+     FROM products p LEFT JOIN stock st ON st.product_id = p.id
+     WHERE p.id IN (1, 2, 3, 4)
+     GROUP BY p.id
+     ORDER BY p.id
+     LIMIT ?`,
+    limit
+  );
+}
+
+export function stockByProduct() {
+  return all(
+    `SELECT p.id, p.sku, p.name, p.icon, p.category, p.unit, p.cost, p.price, p.reorder_level,
+            coalesce(sum(st.qty),0) AS qty,
+            coalesce(sum(st.qty * p.cost),0) AS value
+     FROM products p LEFT JOIN stock st ON st.product_id = p.id
+     GROUP BY p.id ORDER BY p.category, p.name`
+  );
+}
+
+export function warehouses() {
+  return all('SELECT * FROM warehouses ORDER BY id');
+}
+
+export function stockMatrix() {
+  return all(
+    `SELECT p.id AS product_id, p.name, p.icon, st.warehouse_id, st.qty
+     FROM stock st JOIN products p ON p.id = st.product_id
+     ORDER BY p.id`
+  );
+}
+
+export function lowStockList(limit = 20) {
+  return all(
+    `SELECT p.id, p.name, p.icon, p.reorder_level, coalesce(sum(st.qty),0) AS qty
+     FROM products p LEFT JOIN stock st ON st.product_id = p.id
+     GROUP BY p.id
+     HAVING coalesce(sum(st.qty),0) <= p.reorder_level
+     ORDER BY coalesce(sum(st.qty),0) ASC LIMIT ?`,
+    limit
+  );
+}
+
+export function recentSales(limit = 8) {
+  return all(
+    `SELECT s.*, c.name AS customer, w.name AS warehouse, u.name AS seller
+     FROM sales s
+     JOIN customers c ON c.id = s.customer_id
+     JOIN warehouses w ON w.id = s.warehouse_id
+     JOIN users u ON u.id = s.user_id
+     ORDER BY s.created_at DESC LIMIT ?`,
+    limit
+  );
+}
+
+export function salesList(limit = 60) {
+  return all(
+    `SELECT s.*, c.name AS customer, w.name AS warehouse, u.name AS seller,
+            (SELECT count(*) FROM sale_items si WHERE si.sale_id = s.id) AS lines
+     FROM sales s
+     JOIN customers c ON c.id = s.customer_id
+     JOIN warehouses w ON w.id = s.warehouse_id
+     JOIN users u ON u.id = s.user_id
+     ORDER BY s.created_at DESC LIMIT ?`,
+    limit
+  );
+}
+
+export function salesSummary() {
+  return one(
+    `SELECT count(*) AS invoices, coalesce(sum(total),0) AS total,
+            coalesce(sum(paid),0) AS paid, coalesce(sum(total - paid),0) AS due
+     FROM sales`
+  );
+}
+
+export function activityFeed(limit = 6) {
+  return all(
+    `SELECT si.product_id, p.name, p.icon, sum(si.qty) AS qty, max(s.created_at) AS last_at
+     FROM sale_items si
+     JOIN sales s ON s.id = si.sale_id
+     JOIN products p ON p.id = si.product_id
+     GROUP BY si.product_id
+     ORDER BY last_at DESC LIMIT ?`,
+    limit
+  );
+}
+
+export function purchasesList() {
+  return all(
+    `SELECT pu.*, s.name AS supplier, w.name AS warehouse
+     FROM purchases pu JOIN suppliers s ON s.id = pu.supplier_id
+     JOIN warehouses w ON w.id = pu.warehouse_id
+     ORDER BY pu.created_at DESC`
+  );
+}
+
+export function accountsSummary() {
+  const inSum = one("SELECT coalesce(sum(amount),0) AS v FROM transactions WHERE kind = 'قبض'");
+  const outSum = one("SELECT coalesce(sum(amount),0) AS v FROM transactions WHERE kind = 'صرف'");
+  const due = one('SELECT coalesce(sum(balance),0) AS v FROM customers');
+  const payable = one('SELECT coalesce(sum(balance),0) AS v FROM suppliers');
+  return {
+    received: inSum.v,
+    spent: outSum.v,
+    customerDue: due.v,
+    supplierDue: payable.v,
+    net: inSum.v - outSum.v,
+  };
+}
+
+export function transactionsList(limit = 40) {
+  return all('SELECT * FROM transactions ORDER BY created_at DESC LIMIT ?', limit);
+}
+
+export function customersList() {
+  return all(
+    `SELECT c.*, coalesce((SELECT sum(total) FROM sales s WHERE s.customer_id = c.id),0) AS bought
+     FROM customers c ORDER BY c.balance DESC`
+  );
+}
+
+export function suppliersList() {
+  return all(
+    `SELECT s.*, coalesce((SELECT sum(total) FROM purchases p WHERE p.supplier_id = s.id),0) AS supplied
+     FROM suppliers s ORDER BY s.balance DESC`
+  );
+}
+
+export function employeesList() {
+  return all(
+    `SELECT e.*, w.name AS warehouse FROM employees e
+     LEFT JOIN warehouses w ON w.id = e.warehouse_id ORDER BY e.id`
+  );
+}
+
+export function categoryStats() {
+  return all(
+    `SELECT p.category,
+            count(DISTINCT p.id) AS products,
+            coalesce(sum(st.qty),0) AS qty,
+            coalesce(sum(st.qty * p.cost),0) AS value
+     FROM products p LEFT JOIN stock st ON st.product_id = p.id
+     GROUP BY p.category ORDER BY value DESC`
+  );
+}
+
+export function productProfit(limit = 8) {
+  return all(
+    `SELECT p.name, p.icon, sum(si.qty) AS qty,
+            sum(si.qty * si.unit_price) AS revenue,
+            sum(si.qty * (si.unit_price - si.unit_cost)) AS profit
+     FROM sale_items si JOIN products p ON p.id = si.product_id
+     GROUP BY p.id ORDER BY profit DESC LIMIT ?`,
+    limit
+  );
+}
+
+export function settingsAll() {
+  const rows = all('SELECT key, value FROM settings');
+  return Object.fromEntries(rows.map((r) => [r.key, r.value]));
+}
+
+export function warehouseTotals() {
+  return all(
+    `SELECT w.id, w.name, w.code, w.city, w.keeper,
+            coalesce(sum(st.qty),0) AS qty,
+            coalesce(sum(st.qty * p.cost),0) AS value,
+            count(DISTINCT st.product_id) AS products
+     FROM warehouses w
+     LEFT JOIN stock st ON st.warehouse_id = w.id
+     LEFT JOIN products p ON p.id = st.product_id
+     GROUP BY w.id ORDER BY w.id`
+  );
+}
