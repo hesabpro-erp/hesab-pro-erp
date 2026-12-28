@@ -13,6 +13,8 @@ function bars(series, cls = 'mini-bars') {
     </div>`;
 }
 
+const PHOTOS = { 1: 'phone', 2: 'laptop', 3: 'headphones', 4: 'printer' };
+
 export function landingPage({ kpis, series, topProducts }) {
   const body = `${publicNav({ active: 'الرئيسية' })}
 <main id="top">
@@ -42,7 +44,7 @@ export function landingPage({ kpis, series, topProducts }) {
           <div class="phone-rows">
             ${topProducts
               .map(
-                (p) => `<div class="phone-row"><span>${esc(p.name)}</span><span>${esc(p.icon)}</span></div>`
+                (p) => `<div class="phone-row"><span>${esc(p.name)}</span><span class="q">${num(p.qty)}</span></div>`
               )
               .join('\n            ')}
           </div>
@@ -56,13 +58,18 @@ export function landingPage({ kpis, series, topProducts }) {
       <div></div>
       <div class="strip-cards">
         ${topProducts
-          .map(
-            (p) => `<div class="product-card">
-          <div class="product-thumb">${esc(p.icon)}</div>
+          .map((p) => {
+            const photo = PHOTOS[p.id];
+            return `<div class="product-card">
+          <div class="product-thumb">${
+            photo
+              ? `<img src="/img/${photo}.jpg" alt="${esc(p.name)}" width="800" height="600" loading="lazy" />`
+              : esc(p.icon)
+          }</div>
           <h4>${esc(p.name)}</h4>
           <span>${num(p.qty)} ${esc(p.unit)}</span>
-        </div>`
-          )
+        </div>`;
+          })
           .join('\n        ')}
       </div>
     </div>
@@ -74,10 +81,10 @@ export function landingPage({ kpis, series, topProducts }) {
       <p>من أول فاتورة البيع لحد تقرير نهاية الشهر، النظام ماشي معاك خطوة بخطوة.</p>
     </div>
     <div class="feature-grid">
-      <div class="feature"><div class="ico">🧾</div><h3>فواتير بيع وشراء</h3><p>أصدر فاتورة في ثانية، اطبعها حرارية أو A4، وسجل الآجل والمدفوع.</p></div>
-      <div class="feature"><div class="ico">📦</div><h3>مخازن متعددة</h3><p>تابع الكميات في كل مخزن، وحوّل بين المخازن مع سجل كامل للحركة.</p></div>
-      <div class="feature"><div class="ico">📊</div><h3>تقارير فورية</h3><p>مبيعات اليوم، أرباحك الحقيقية، والأصناف الناقصة قبل ما تخلص.</p></div>
-      <div class="feature"><div class="ico">👥</div><h3>صلاحيات للموظفين</h3><p>المدير يشوف كل حاجة، وأمين المخزن والمندوب يشوفوا شغلهم بس.</p></div>
+      <div class="feature"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.6h12v17l-3-1.8-3 1.8-3-1.8-3 1.8z"/><path d="M9 8.4h6M9 12h6M9 15.4h3.6"/></svg></div><h3>فواتير بيع وشراء</h3><p>أصدر فاتورة في ثانية، اطبعها حرارية أو A4، وسجل الآجل والمدفوع.</p></div>
+      <div class="feature"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.4 20.4 8v8L12 20.6 3.6 16V8z"/><path d="M3.6 8 12 12.6 20.4 8M12 12.6v8"/></svg></div><h3>مخازن متعددة</h3><p>تابع الكميات في كل مخزن، وحوّل بين المخازن مع سجل كامل للحركة.</p></div>
+      <div class="feature"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V4"/><path d="M4 20h16"/><rect x="7" y="12" width="3" height="5"/><rect x="12" y="8.5" width="3" height="8.5"/><rect x="17" y="5.5" width="3" height="11.5"/></svg></div><h3>تقارير فورية</h3><p>مبيعات اليوم، أرباحك الحقيقية، والأصناف الناقصة قبل ما تخلص.</p></div>
+      <div class="feature"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.4" cy="8.6" r="3.2"/><path d="M3.6 19.4c.8-3 3.2-4.6 5.8-4.6s5 1.6 5.8 4.6"/><path d="M16 5.9a3 3 0 0 1 0 5.6M17.4 15.2c1.7.5 2.8 1.9 3.2 3.9"/></svg></div><h3>صلاحيات للموظفين</h3><p>المدير يشوف كل حاجة، وأمين المخزن والمندوب يشوفوا شغلهم بس.</p></div>
     </div>
   </section>
 

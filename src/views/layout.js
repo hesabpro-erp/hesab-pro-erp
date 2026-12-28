@@ -19,6 +19,8 @@ export function doc({ title, description = '', body, bodyClass = '', head = '' }
 <meta name="description" content="${esc(description)}" />
 <link rel="preload" href="/fonts/Tajawal-700.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="stylesheet" href="/styles.css" />
+<link rel="stylesheet" href="/overhaul.css" />
+<link rel="stylesheet" href="/guards.css" />
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 ${head}
 </head>
@@ -48,6 +50,12 @@ export function publicNav({ active = '' } = {}) {
         .map(([href, label]) => `<a href="${href}"${active === label ? ' style="color:#15803d;font-weight:700"' : ''}>${label}</a>`)
         .join('\n      ')}
     </nav>
+    <details class="nav-toggle">
+      <summary aria-label="القائمة">☰</summary>
+      <nav class="nav-links-mobile">
+        ${links.map(([href, label]) => `<a href="${href}">${label}</a>`).join('')}
+      </nav>
+    </details>
     <div class="nav-actions">
       <span class="lang-pill">${globeIcon()}<span>عربي | EN</span></span>
       <a class="btn" href="/login">ابدأ مجانًا</a>

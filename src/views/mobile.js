@@ -1,6 +1,19 @@
 import { doc, esc } from './layout.js';
 import { money, num, arDateTime } from '../format.js';
 
+
+const PHOTO_BY_NAME = [
+  [/موبايل|هاتف|شاشة/, 'phone'],
+  [/لابتوب|كمبيوتر|لاب توب/, 'laptop'],
+  [/سماعة|هيد/, 'headphones'],
+  [/طابعة|فواتير حرارية/, 'printer'],
+];
+function thumb(p) {
+  const hit = PHOTO_BY_NAME.find(([re]) => re.test(p.name || ''));
+  if (!hit) return '';
+  return `<img class="m-thumb" src="/img/${hit[1]}.jpg" alt="" width="34" height="34" loading="lazy" />`;
+}
+
 function shell({ title, subtitle, body, tabs, user }) {
   return doc({
     title: `${title} · Hesab Pro ERP`,
@@ -27,11 +40,27 @@ function shell({ title, subtitle, body, tabs, user }) {
   });
 }
 
+
+const I = {
+  home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.6 12 3.4l9 7.2"/><path d="M5.4 9.4V20.6h13.2V9.4"/></svg>',
+  list: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2.2"/><path d="M9 3.4h6v3H9z"/><path d="M8.6 11h6.8M8.6 15h4.6"/></svg>',
+  bell: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 10a5.5 5.5 0 0 1 11 0c0 4 1.4 5.4 2 6H4.5c.6-.6 2-2 2-6Z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>',
+  user: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.4" r="3.6"/><path d="M4.8 20.2c1-3.6 3.8-5.4 7.2-5.4s6.2 1.8 7.2 5.4"/></svg>',
+  scan: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5V5.6A1.6 1.6 0 0 1 5.6 4h2.9M15.5 4h2.9A1.6 1.6 0 0 1 20 5.6v2.9M20 15.5v2.9a1.6 1.6 0 0 1-1.6 1.6h-2.9M8.5 20H5.6A1.6 1.6 0 0 1 4 18.4v-2.9"/><path d="M4 12h16"/></svg>',
+  transfer: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h13l-3-3M20 15.5H7l3 3"/></svg>',
+  warn: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.4 21 19.6H3z"/><path d="M12 9.6v4.2M12 16.6v.9"/></svg>',
+  inbox: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v9.5M8.6 10.4 12 13.8l3.4-3.4"/><path d="M4.4 14.6v3.6a2 2 0 0 0 2 2h11.2a2 2 0 0 0 2-2v-3.6"/></svg>',
+  receipt: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.6h12v17l-3-1.8-3 1.8-3-1.8-3 1.8z"/><path d="M9 8.4h6M9 12h6M9 15.4h3.6"/></svg>',
+  cash: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6.6" width="18" height="11" rx="2.2"/><circle cx="12" cy="12.1" r="2.6"/><path d="M6.4 9.8v.1M17.6 14.4v.1"/></svg>',
+  printer: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="7" rx="2"/><path d="M7 14.4h10V20H7z"/></svg>',
+  userSmall: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.4" r="3.4"/><path d="M5.6 19.6c.9-3.2 3.4-4.8 6.4-4.8s5.5 1.6 6.4 4.8"/></svg>',
+};
+
 const TABS = (active, role) => [
-  { href: role === 'staff' ? '/m/warehouse' : '/m/sales', icon: '👤', label: 'حسابي', on: false },
-  { href: '#', icon: '🔔', label: 'التنبيهات' },
-  { href: role === 'staff' ? '/m/warehouse' : '/m/sales', icon: '📋', label: 'الطلبات', on: false },
-  { href: role === 'staff' ? '/m/warehouse' : '/m/sales', icon: '🏠', label: 'الرئيسية', on: active === 'home' },
+  { href: role === 'staff' ? '/m/warehouse' : '/m/sales', icon: I.user, label: 'حسابي', on: false },
+  { href: '#', icon: I.bell, label: 'التنبيهات' },
+  { href: role === 'staff' ? '/m/warehouse' : '/m/sales', icon: I.list, label: 'الطلبات', on: false },
+  { href: role === 'staff' ? '/m/warehouse' : '/m/sales', icon: I.home, label: 'الرئيسية', on: active === 'home' },
 ];
 
 export function warehousePage({ user, lowStock, warehouses, products, lastInvoice, act = '', flash = '', error = '' }) {
@@ -77,7 +106,7 @@ export function warehousePage({ user, lowStock, warehouses, products, lastInvoic
       ${lowStock
         .map(
           (p) => `<form class="m-row" method="post" action="/m/warehouse/count">
-            <span>${esc(p.icon)} ${esc(p.name)}</span>
+            <span class="m-prod">${thumb(p)} ${esc(p.name)}</span>
             <span style="display:flex;gap:6px;align-items:center">
               <input type="hidden" name="product_id" value="${p.id}" />
               <input type="hidden" name="warehouse_id" value="1" />
@@ -97,10 +126,10 @@ export function warehousePage({ user, lowStock, warehouses, products, lastInvoic
       </form>`;
   } else {
     body = `${note}
-      <a class="m-row" href="/m/warehouse?act=scan"><span>مسح باركود</span><span>📷</span></a>
-      <a class="m-row" href="/m/warehouse?act=transfer"><span>تحويل بين المخازن</span><span>⇄</span></a>
-      <a class="m-row" href="/m/warehouse?act=count"><span>${esc(num(lowStock.length))} أصناف ناقصة</span><span>⚠️</span></a>
-      <a class="m-row" href="/m/warehouse?act=receive"><span>استلام بضاعة</span><span>⇩</span></a>
+      <a class="m-row" href="/m/warehouse?act=scan"><span>مسح باركود</span><span class="m-ic">${I.scan}</span></a>
+      <a class="m-row" href="/m/warehouse?act=transfer"><span>تحويل بين المخازن</span><span class="m-ic">${I.transfer}</span></a>
+      <a class="m-row" href="/m/warehouse?act=count"><span>${esc(num(lowStock.length))} أصناف ناقصة</span><span class="m-ic warn">${I.warn}</span></a>
+      <a class="m-row" href="/m/warehouse?act=receive"><span>استلام بضاعة</span><span class="m-ic">${I.inbox}</span></a>
       <a class="m-btn" href="/m/warehouse?act=count">ابدأ الجرد</a>
       <div class="m-row plain" style="background:#fff;border:1px solid #e3e9f1">
         <div style="font-size:12.5px;color:#6b7a90">آخر حركة</div>
@@ -156,10 +185,10 @@ export function salesRepPage({ user, customerName, lines, total, products, custo
       </script>`;
   } else {
     body = `${note}
-      <div class="m-row"><span>عميل: ${esc(customerName)}</span><span>👤</span></div>
-      <div class="m-row"><span>${esc(num(lines))} أصناف</span><span>🧾</span></div>
-      <div class="m-row"><span>الإجمالي ${esc(money(total))}</span><span>💰</span></div>
-      <a class="m-row" href="/m/sales?act=new"><span>طباعة الفاتورة</span><span>🖨️</span></a>
+      <div class="m-row"><span>عميل: ${esc(customerName)}</span><span class="m-ic">${I.userSmall}</span></div>
+      <div class="m-row"><span>${esc(num(lines))} أصناف</span><span class="m-ic">${I.receipt}</span></div>
+      <div class="m-row"><span>الإجمالي ${esc(money(total))}</span><span class="m-ic">${I.cash}</span></div>
+      <a class="m-row" href="/m/sales?act=new"><span>طباعة الفاتورة</span><span class="m-ic">${I.printer}</span></a>
       <a class="m-btn" href="/m/sales?act=new">فاتورة جديدة</a>
       ${
         lastInvoice
