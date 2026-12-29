@@ -24,6 +24,30 @@ function chart(series, { height = 260, label = 'مبيعات يومية' } = {})
   <div class="chart-legend"><span class="sw"></span>${esc(label)}</div>`;
 }
 
+// A delete asks on its own page, not in a browser dialog: the record's name, what
+// identifies it, what the delete will remove, and a way out. It can be read back
+// in a screenshot, which a native confirm never can.
+export function confirmDeletePage({ user, title, name, id, detail = [], consequences = [], action, cancel }) {
+  const content = `
+  <div class="card" style="max-width:620px">
+    <div class="card-head"><h3>${esc(title)}</h3></div>
+    <p style="font-size:17px;font-weight:700;margin:6px 0 2px">${esc(name)}</p>
+    ${detail.length ? `<div class="cell-muted" style="font-size:13px;margin-bottom:14px">${detail.map((d) => esc(d)).join(' · ')}</div>` : ''}
+    <ul style="margin:0 0 18px;padding-inline-start:18px;font-size:14px;line-height:1.9;color:#475569">
+      ${consequences.map((c) => `<li>${esc(c)}</li>`).join('')}
+    </ul>
+    <div style="display:flex;gap:10px;align-items:center">
+      <form method="post" action="${esc(action)}" class="inline-form">
+        <input type="hidden" name="action" value="delete" />
+        <input type="hidden" name="id" value="${esc(String(id))}" />
+        <button class="btn" type="submit" style="background:#b91c1c">تأكيد الحذف</button>
+      </form>
+      <a class="btn btn-outline" href="${esc(cancel)}">إلغاء</a>
+    </div>
+  </div>`;
+  return adminShell({ user, title, active: cancel, content });
+}
+
 function kpi(label, value, hint = '', tone = '') {
   return `<div class="kpi"><div class="l">${esc(label)}</div><div class="v">${esc(value)}</div>${
     hint ? `<div class="hint ${tone}">${esc(hint)}</div>` : ''
@@ -166,7 +190,7 @@ export function productsPage({ user, products, categories, warehouses = [], flas
               <td class="cell-money">${esc(num(p.qty))} ${esc(p.unit)}</td>
               <td class="cell-muted">${esc(num(p.reorder_level))}</td>
               <td>${p.qty <= p.reorder_level ? '<span class="chip red">ناقص</span>' : '<span class="chip">متاح</span>'}</td>
-              <td><form method="post" action="/app/products" class="inline-form" data-confirm="حذف الصنف «${esc(p.name)}»؟" onsubmit="return confirm(this.dataset.confirm);"><input type="hidden" name="action" value="delete" /><input type="hidden" name="id" value="${p.id}" /><button class="btn btn-sm btn-outline" type="submit">حذف</button></form></td>
+              <td><a class="btn btn-sm btn-outline" href="/app/products/delete?id=${p.id}">حذف</a></td>
             </tr>`
             )
             .join('\n          ')}
@@ -439,7 +463,7 @@ export function partiesPage({ user, customers, suppliers, flash = '', error = ''
               <td class="cell-muted">${esc(c.city)}</td>
               <td>${esc(money(c.bought))}</td>
               <td class="${c.balance > 0 ? 'cell-strong' : 'cell-muted'}">${esc(money(c.balance))}</td>
-              <td><form method="post" action="/app/parties" class="inline-form" data-confirm="حذف العميل «${esc(c.name)}»؟" onsubmit="return confirm(this.dataset.confirm);"><input type="hidden" name="action" value="delete" /><input type="hidden" name="id" value="${c.id}" /><button class="btn btn-sm btn-outline" type="submit">حذف</button></form></td>
+              <td><a class="btn btn-sm btn-outline" href="/app/parties/delete?id=${c.id}">حذف</a></td>
             </tr>`
             )
             .join('')}
@@ -617,7 +641,7 @@ export function usersPage({ user, users, admins, alerts = 0, flash = '', error =
               <td><span class="chip ${u.role === 'admin' ? 'navy' : ''}">${esc(u.role === 'admin' ? 'مدير' : u.role === 'staff' ? 'موظف' : 'تاجر')}</span></td>
               <td class="cell-muted">${esc(u.job_title)}</td>
               <td class="cell-muted" dir="ltr">${esc(u.email)}</td>
-              <td>${u.id === user.id ? '<span class="cell-muted">حسابك</span>' : `<form method="post" action="/app/admin" class="inline-form" data-confirm="حذف المستخدم «${esc(u.name)}» (${esc(u.email)})؟" onsubmit="return confirm(this.dataset.confirm);"><input type="hidden" name="action" value="delete" /><input type="hidden" name="id" value="${u.id}" /><button class="btn btn-sm btn-outline" type="submit">حذف</button></form>`}</td>
+              <td>${u.id === user.id ? '<span class="cell-muted">حسابك</span>' : `<a class="btn btn-sm btn-outline" href="/app/admin/delete?id=${u.id}">حذف</a>`}</td>
             </tr>`
             )
             .join('')}

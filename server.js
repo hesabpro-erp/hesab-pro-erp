@@ -299,6 +299,40 @@ const server = http.createServer(async (req, res) => {
         return;
       }
 
+      if (pathname === '/app/products/delete') {
+        if (req.method === 'GET') {
+          const id = Number(url.searchParams.get('id'));
+          const p = one('SELECT * FROM products WHERE id = ?', id);
+          if (!p) {
+            return redirect(res, `/app/products?err=${encodeURIComponent('الصنف غير موجود، ربما حُذف بالفعل')}`);
+          }
+          const stock = one('SELECT coalesce(sum(qty),0) AS n FROM stock WHERE product_id = ?', id);
+          const sold = one('SELECT count(*) AS n FROM sale_items WHERE product_id = ?', id);
+          sendHtml(
+            res,
+            admin.confirmDeletePage({
+              user,
+              title: 'حذف صنف',
+              name: p.name,
+              id,
+              detail: [p.sku, p.category, `${stock ? stock.n : 0} في المخزن`],
+              consequences: [
+                'هيتشال الصنف ورصيده من كل المخازن.',
+                'لو الصنف مسجّل في فواتير الحذف هيترفض، وهيظهر لك السبب.',
+                'الحذف مفيش رجوع فيه.',
+              ],
+              action: '/app/products/delete',
+              cancel: '/app/products',
+            })
+          );
+          return;
+        }
+        const body = await readBody(req);
+        const out = q.deleteProduct(Number(body.get('id')));
+        if (!out.ok) return redirect(res, `/app/products?err=${encodeURIComponent(out.error)}`);
+        return redirect(res, `/app/products?msg=${encodeURIComponent('تم حذف الصنف')}`);
+      }
+
       if (pathname === '/app/products' && req.method === 'POST') {
         const body = await readBody(req);
         const action = String(body.get('action') || 'create');
@@ -437,6 +471,39 @@ const server = http.createServer(async (req, res) => {
         return;
       }
 
+      if (pathname === '/app/parties/delete') {
+        if (req.method === 'GET') {
+          const id = Number(url.searchParams.get('id'));
+          const c = one('SELECT * FROM customers WHERE id = ?', id);
+          if (!c) {
+            return redirect(res, `/app/parties?err=${encodeURIComponent('العميل غير موجود، ربما حُذف بالفعل')}`);
+          }
+          const invoices = one('SELECT count(*) AS n FROM sales WHERE customer_id = ?', id);
+          sendHtml(
+            res,
+            admin.confirmDeletePage({
+              user,
+              title: 'حذف عميل',
+              name: c.name,
+              id,
+              detail: [c.phone, c.city, c.kind],
+              consequences: [
+                'رصيد العميل وحسابه هيتشالوا معاه.',
+                'لو العميل عليه فواتير الحذف هيترفض، وهيظهر لك السبب.',
+                'الحذف مفيش رجوع فيه.',
+              ],
+              action: '/app/parties/delete',
+              cancel: '/app/parties',
+            })
+          );
+          return;
+        }
+        const body = await readBody(req);
+        const out = q.deleteCustomer(Number(body.get('id')));
+        if (!out.ok) return redirect(res, `/app/parties?err=${encodeURIComponent(out.error)}`);
+        return redirect(res, `/app/parties?msg=${encodeURIComponent('تم حذف العميل')}`);
+      }
+
       if (pathname === '/app/parties' && req.method === 'GET') {
         sendHtml(res, admin.partiesPage({ user, customers: q.customersList(), suppliers: q.suppliersList(), flash: msg, error: err }));
         return;
@@ -459,6 +526,47 @@ const server = http.createServer(async (req, res) => {
         }
         q.createCustomer({ name, phone, city, kind });
         return redirect(res, `/app/parties?msg=${encodeURIComponent(`تمت إضافة العميل ${name}`)}`);
+      }
+
+      if (pathname === '/app/admin/delete') {
+        if (req.method === 'GET') {
+          const id = Number(url.searchParams.get('id'));
+          const target = one('SELECT * FROM users WHERE id = ?', id);
+          if (!target) {
+            return redirect(res, `/app/admin?err=${encodeURIComponent('المستخدم غير موجود، ربما حُذف بالفعل')}`);
+          }
+          const signed = one('SELECT count(*) AS n FROM sales WHERE user_id = ?', id);
+          sendHtml(
+            res,
+            admin.confirmDeletePage({
+              user,
+              title: 'حذف مستخدم',
+              name: target.name,
+              id,
+              detail: [target.email, target.role === 'admin' ? 'مدير' : target.role === 'staff' ? 'موظف' : 'تاجر', target.job_title],
+              consequences: [
+                'الحساب هيتشال ومش هيقدر يدخل تاني.',
+                'لو المستخدم سجّل فواتير الحذف هيترفض، وهيظهر لك السبب.',
+                'مش هينفع تحذف حسابك انت، ولا آخر مدير في النظام.',
+              ],
+              action: '/app/admin/delete',
+              cancel: '/app/admin',
+            })
+          );
+          return;
+        }
+        const body = await readBody(req);
+        const id = Number(body.get('id'));
+        if (id === user.id) {
+          return redirect(res, `/app/admin?err=${encodeURIComponent('لا يمكنك حذف حسابك')}`);
+        }
+        const target = one('SELECT * FROM users WHERE id = ?', id);
+        if (target && target.role === 'admin' && q.adminCount() <= 1) {
+          return redirect(res, `/app/admin?err=${encodeURIComponent('لا يمكن حذف آخر مدير في النظام')}`);
+        }
+        const removed = q.deleteUser(id);
+        if (!removed.ok) return redirect(res, `/app/admin?err=${encodeURIComponent(removed.error)}`);
+        return redirect(res, `/app/admin?msg=${encodeURIComponent('تم حذف المستخدم')}`);
       }
 
       if (pathname === '/app/admin') {
