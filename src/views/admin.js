@@ -154,9 +154,9 @@ export function productsPage({ user, products, categories, warehouses = [], flas
               <td><div class="cell-icon">${productIcon(p.icon)}<div><div class="cell-strong">${esc(p.name)}</div>${p.name_en && p.name_en !== p.name ? `<div class="cell-muted" dir="ltr">${esc(p.name_en)}</div>` : ''}</div></div></td>
               <td class="cell-muted">${esc(p.sku)}</td>
               <td><span class="chip navy">${esc(p.category)}</span></td>
-              <td class="cell-muted">${esc(money(p.cost))}</td>
-              <td class="cell-strong">${esc(money(p.price))}</td>
-              <td>${esc(num(p.qty))} ${esc(p.unit)}</td>
+              <td class="cell-muted cell-money">${esc(money(p.cost))}</td>
+              <td class="cell-strong cell-money">${esc(money(p.price))}</td>
+              <td class="cell-money">${esc(num(p.qty))} ${esc(p.unit)}</td>
               <td class="cell-muted">${esc(num(p.reorder_level))}</td>
               <td>${p.qty <= p.reorder_level ? '<span class="chip red">ناقص</span>' : '<span class="chip">متاح</span>'}</td>
               <td><form method="post" action="/app/products" class="inline-form" onsubmit="return confirm('حذف الصنف؟');"><input type="hidden" name="action" value="delete" /><input type="hidden" name="id" value="${p.id}" /><button class="btn btn-sm btn-outline" type="submit">حذف</button></form></td>
@@ -594,7 +594,7 @@ export function usersPage({ user, users, admins, flash = '', error = '', form = 
   <div class="kpi-grid four">
     ${kpi('المستخدمون', num(users.length), 'حسابات مسجلة')}
     ${kpi('المديرون', num(admins), 'صلاحيات كاملة')}
-    ${kpi('الدور', esc(user.role === 'admin' ? 'مدير' : user.role), 'حسابك الحالي')}
+    ${kpi('الموظفون', num(users.filter((u) => u.role !== 'admin').length), 'حسابات بدون صلاحية إدارة')}
     ${kpi('التنبيهات', '3', 'بانتظار المراجعة')}
   </div>
   <div class="card">

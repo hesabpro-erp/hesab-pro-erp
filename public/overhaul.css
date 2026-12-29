@@ -277,3 +277,7 @@ html[dir='ltr'] .side-foot { text-align: left; }
 /* action buttons must never wrap mid-word */
 .data td .btn, .data td button { white-space: nowrap; }
 .data th:last-child, .data td:last-child { width: 1%; white-space: nowrap; }
+
+/* keep money columns on one line */
+.table-wrap .data { min-width: 940px; }
+.data td.cell-money { white-space: nowrap; }

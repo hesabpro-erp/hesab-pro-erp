@@ -1,5 +1,6 @@
 // Hesab Pro vocabulary for the bilingual layer (Arabic -> English).
 export const HESAB = {
+  "حسابات بدون صلاحية إدارة": "Accounts without admin access",
   "إضافة صنف جديد": "Add new item",
   "إضافة عميل": "Add new customer",
   "إضافة مستخدم": "Add new user",
@@ -22,7 +23,7 @@ export const HESAB = {
   "حسابات مسجلة": "Registered accounts",
   "المديرون": "Admins",
   "الحالي": "current",
-  "بانتظار المراجعة": "awaiting review",
+  "بانتظار المراجعة": "Awaiting review",
   "لا يمكن": "cannot",
   "تكنو مصر": "Techno Egypt",
   "مؤسسة النور": "Al-Nour Est.",

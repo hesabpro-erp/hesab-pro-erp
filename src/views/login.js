@@ -59,8 +59,9 @@ export function loginPage({ error = '', kpis, next = '' }) {
         <h4>حسابات التجربة — اضغط لتعبئة البيانات</h4>
         ${DEMO.map(
           (d) => `<button class="demo-btn" type="button" data-email="${esc(d.email)}" data-pass="${esc(d.password)}">
-          <span><b>${esc(d.role)}</b> · ${esc(d.name)}<br /><span style="font-size:12px;color:#6b7a90">${esc(d.note)}</span></span>
-          <small>${esc(d.email)}</small>
+          <span class="demo-line"><b>${esc(d.role)}</b> · ${esc(d.name)}</span>
+          <small class="demo-mail">${esc(d.email)}</small>
+          <span class="demo-note">${esc(d.note)}</span>
         </button>`
         ).join('\n        ')}
       </div>
