@@ -595,7 +595,7 @@ export function usersPage({ user, users, admins, alerts = 0, flash = '', error =
     ${kpi('المستخدمون', num(users.length), 'حسابات مسجلة')}
     ${kpi('المديرون', num(admins), 'صلاحيات كاملة')}
     ${kpi('الموظفون', num(users.filter((u) => u.role !== 'admin').length), 'حسابات بدون صلاحية إدارة')}
-    ${kpi('التنبيهات', num(alerts), 'أصناف عند حد الطلب أو أقل')}
+    ${kpi('أصناف ناقصة', num(alerts), 'عند حد الطلب أو أقل')}
   </div>
   <div class="card">
     <div class="card-head"><h3>المستخدمون والصلاحيات</h3></div>
