@@ -183,8 +183,7 @@ textarea {
   font-weight: 800;
   color: var(--navy);
   letter-spacing: -0.2px;
-  margin-inline-start: auto;
-  order: 3;
+  order: 0;
 }
 
 .nav-links {
@@ -203,8 +202,8 @@ textarea {
   display: flex;
   align-items: center;
   gap: 12px;
-  order: 1;
-  margin-inline-end: auto;
+  order: 0;
+  margin-inline-start: auto;
 }
 
 .lang-pill {

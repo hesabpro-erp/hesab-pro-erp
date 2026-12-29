@@ -610,7 +610,7 @@ export function usersPage({ user, users, admins, flash = '', error = '', form = 
               <td><span class="chip ${u.role === 'admin' ? 'navy' : ''}">${esc(u.role === 'admin' ? 'مدير' : u.role === 'staff' ? 'موظف' : 'تاجر')}</span></td>
               <td class="cell-muted">${esc(u.job_title)}</td>
               <td class="cell-muted" dir="ltr">${esc(u.email)}</td>
-              <td>${u.id === user.id ? '<span class="cell-muted">لا يمكن حذف حسابك</span>' : `<form method="post" action="/app/admin" class="inline-form" onsubmit="return confirm('حذف هذا المستخدم؟');"><input type="hidden" name="action" value="delete" /><input type="hidden" name="id" value="${u.id}" /><button class="btn btn-sm btn-outline" type="submit">حذف</button></form>`}</td>
+              <td>${u.id === user.id ? '<span class="cell-muted">حسابك</span>' : `<form method="post" action="/app/admin" class="inline-form" onsubmit="return confirm('حذف هذا المستخدم؟');"><input type="hidden" name="action" value="delete" /><input type="hidden" name="id" value="${u.id}" /><button class="btn btn-sm btn-outline" type="submit">حذف</button></form>`}</td>
             </tr>`
             )
             .join('')}

@@ -215,7 +215,7 @@ table.data td { font-size: 14px; }
 }
 
 /* ---------- logo lockup ---------- */
-.logo { display: inline-flex; align-items: center; gap: 10px; }
+.logo { display: inline-flex; align-items: center; gap: 10px; direction: ltr; }
 .logo-mark { display: inline-flex; width: 34px; height: 34px; flex: none; }
 .logo-mark svg { width: 100%; height: 100%; display: block; }
 .logo-word { font-weight: 800; letter-spacing: -.2px; color: #0f172a; font-size: 17px; display: inline-flex; align-items: baseline; gap: 6px; }
@@ -265,3 +265,11 @@ html[dir='ltr'] .side-foot { text-align: left; }
 .chart .col:hover .bar { background: #0f6b32; }
 .chart-legend { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: #64748b; }
 .chart-legend i { width: 10px; height: 10px; border-radius: 3px; background: #15803d; display: inline-block; }
+
+/* ---------- phone-width nav strip: show that it scrolls ---------- */
+.side-nav { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; -webkit-overflow-scrolling: touch; }
+.side-nav::-webkit-scrollbar { height: 5px; }
+.side-nav::-webkit-scrollbar-track { background: transparent; }
+.side-nav::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+.side-nav:dir(rtl) { mask-image: linear-gradient(to left, #000 84%, transparent 100%); }
+.side-nav:dir(ltr) { mask-image: linear-gradient(to right, #000 84%, transparent 100%); }
