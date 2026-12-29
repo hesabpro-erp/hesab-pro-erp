@@ -120,7 +120,7 @@ export function productsPage({ user, products, categories, warehouses = [], flas
     <form method="post" action="/app/products" class="form-grid">
       <input type="hidden" name="action" value="create" />
       <div class="field"><label>اسم الصنف</label><input name="name" required value="${esc(form.name || '')}" /></div>
-      <div class="field"><label>الاسم بالإنجليزي</label><input name="name_en" dir="ltr" required value="${esc(form.name_en || '')}" /></div>
+      <div class="field"><label>الاسم بالإنجليزي (اختياري)</label><input name="name_en" dir="ltr" value="${esc(form.name_en || '')}" /></div>
       <div class="field"><label>التصنيف</label><input name="category" required list="cats" value="${esc(form.category || '')}" />
         <datalist id="cats">${categories.map((c) => `<option value="${esc(c)}"></option>`).join('')}</datalist>
       </div>
@@ -151,7 +151,7 @@ export function productsPage({ user, products, categories, warehouses = [], flas
           ${filtered
             .map(
               (p) => `<tr>
-              <td><div class="cell-icon">${productIcon(p.icon)}<div><div class="cell-strong">${esc(p.name)}</div><div class="cell-muted">${esc(p.name_en)}</div></div></div></td>
+              <td><div class="cell-icon">${productIcon(p.icon)}<div><div class="cell-strong">${esc(p.name)}</div>${p.name_en && p.name_en !== p.name ? `<div class="cell-muted" dir="ltr">${esc(p.name_en)}</div>` : ''}</div></div></td>
               <td class="cell-muted">${esc(p.sku)}</td>
               <td><span class="chip navy">${esc(p.category)}</span></td>
               <td class="cell-muted">${esc(money(p.cost))}</td>

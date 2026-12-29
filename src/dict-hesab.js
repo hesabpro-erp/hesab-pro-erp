@@ -1,5 +1,13 @@
 // Hesab Pro vocabulary for the bilingual layer (Arabic -> English).
 export const HESAB = {
+  "إضافة صنف جديد": "Add new item",
+  "إضافة عميل": "Add new customer",
+  "إضافة مستخدم": "Add new user",
+  "اختياري": "optional",
+  "الاسم بالإنجليزي (اختياري)": "English name (optional)",
+  "إضافة الصنف": "Add item",
+  "إضافة العميل": "Add customer",
+  "إضافة المستخدم": "Add user",
   "الاسم بالإنجليزي": "English name",
   "الكمية الافتتاحية": "Opening qty",
   "اسم الصنف": "Item name",

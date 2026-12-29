@@ -271,5 +271,9 @@ html[dir='ltr'] .side-foot { text-align: left; }
 .side-nav::-webkit-scrollbar { height: 5px; }
 .side-nav::-webkit-scrollbar-track { background: transparent; }
 .side-nav::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
-.side-nav:dir(rtl) { mask-image: linear-gradient(to left, #000 84%, transparent 100%); }
-.side-nav:dir(ltr) { mask-image: linear-gradient(to right, #000 84%, transparent 100%); }
+.side-nav:dir(rtl) { mask-image: linear-gradient(to left, #000 72%, transparent 100%); }
+.side-nav:dir(ltr) { mask-image: linear-gradient(to right, #000 72%, transparent 100%); }
+
+/* action buttons must never wrap mid-word */
+.data td .btn, .data td button { white-space: nowrap; }
+.data th:last-child, .data td:last-child { width: 1%; white-space: nowrap; }

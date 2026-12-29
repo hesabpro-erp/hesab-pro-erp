@@ -307,9 +307,9 @@ const server = http.createServer(async (req, res) => {
           return redirect(res, `/app/products?msg=${encodeURIComponent('تم حذف الصنف')}`);
         }
         const name = String(body.get('name') || '').trim();
-        const nameEn = String(body.get('name_en') || '').trim();
+        const nameEn = String(body.get('name_en') || '').trim() || name;
         const category = String(body.get('category') || '').trim();
-        if (!name || !nameEn || !category) {
+        if (!name || !category) {
           const keep = new URLSearchParams({
             err: 'اكمل بيانات الصنف',
             name: String(body.get('name') || ''),
