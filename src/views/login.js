@@ -1,4 +1,4 @@
-import { doc, esc, globeIcon } from './layout.js';
+import { doc, esc, globeIcon, logo } from './layout.js';
 import { money, num } from '../format.js';
 
 const DEMO = [
@@ -28,7 +28,7 @@ const DEMO = [
 export function loginPage({ error = '', kpis, next = '' }) {
   const body = `<div class="auth-wrap">
   <section class="auth-side">
-    <div class="brand" style="color:#fff;margin:0;font-size:24px">Hesab Pro ERP</div>
+    <div class="brand" style="color:#fff;margin:0;font-size:24px">${logo({ size: 'md', invert: true })}</div>
     <h2>تحكم في حساباتك ومخزنك<br />من مكان واحد</h2>
     <p>نظام سهل وسريع على الكمبيوتر والموبايل، بالعربي والإنجليزي.</p>
     <div class="stats">

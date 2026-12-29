@@ -614,9 +614,8 @@ export function settingsPage({ user, settings, flash }) {
       </div>
       <div class="card-head" style="margin-top:18px"><h3>معلومات النظام</h3></div>
       <div class="stat-line"><span>الإصدار</span><b>1.0.0</b></div>
-      <div class="stat-line"><span>قاعدة البيانات</span><b>SQLite</b></div>
-      <div class="stat-line"><span>اللغة الافتراضية</span><b>العربية (RTL)</b></div>
-      <div class="stat-line"><span>المنطقة الزمنية</span><b>Africa/Cairo</b></div>
+      <div class="stat-line"><span>اللغة الافتراضية</span><b>العربية</b></div>
+      <div class="stat-line"><span>المنطقة الزمنية</span><b>القاهرة</b></div>
     </div>
   </div>`;
   return adminShell({ user, title: 'الإعدادات', active: '/app/settings', content, flash });

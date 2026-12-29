@@ -1,4 +1,4 @@
-import { doc, esc } from './layout.js';
+import { doc, esc, logo } from './layout.js';
 import { money, num, arDateTime } from '../format.js';
 
 
@@ -22,7 +22,7 @@ function shell({ title, subtitle, body, tabs, user }) {
   <div class="device">
     <div class="device-screen">
       <header class="m-head">
-        <div class="t">Hesab Pro ERP</div>
+        <div class="t">${logo({ size: 'sm' })}</div>
         <div class="s">${esc(subtitle)}</div>
       </header>
       <div class="m-body">

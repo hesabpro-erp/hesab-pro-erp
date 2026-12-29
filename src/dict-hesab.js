@@ -322,6 +322,7 @@ export const HESAB = {
   "أبنوب": "Abnoub",
   "ديروط": "Dairut",
   "القاهرة": "Cairo",
+  "العربية": "Arabic",
   "الإسكندرية": "Alexandria",
   "موبايلات": "Mobiles",
   "كمبيوتر": "Computers",

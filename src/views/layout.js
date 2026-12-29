@@ -131,7 +131,7 @@ export function publicFooter() {
   return `<footer class="footer">
   <div class="footer-inner">
     <div>
-      <div style="margin:0 0 10px">${logo({ size: 'sm', invert: true })}</div>
+      <div style="margin:0 0 10px">${logo({ size: 'sm' })}</div>
       <p style="color:#6b7a90;font-size:13.5px;max-width:280px">نظام محاسبة ومخازن للمحلات والشركات الصغيرة. فواتير، مخزون، عملاء، موردون وتقارير في مكان واحد.</p>
     </div>
     <div>
@@ -140,7 +140,7 @@ export function publicFooter() {
     </div>
     <div>
       <h4>الشركة</h4>
-      <ul><li>${esc(company)}</li><li>${esc(getSetting('address', 'أسيوط - شارع الجمهورية'))}</li><li>${esc(getSetting('phone', '088 234 5678'))}</li></ul>
+      <ul><li>${esc(company)}</li><li>${esc(getSetting('address', 'أسيوط - شارع الجمهورية'))}</li><li><bdi dir="ltr">${esc(getSetting('phone', '088 234 5678'))}</bdi></li></ul>
     </div>
     <div>
       <h4>الدعم</h4>
