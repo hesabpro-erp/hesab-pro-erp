@@ -1,5 +1,8 @@
 // Hesab Pro vocabulary for the bilingual layer (Arabic -> English).
 export const HESAB = {
+  "أصناف عند حد الطلب أو أقل": "Items at or below reorder level",
+  "مدير المخازن": "Warehouse manager",
+  "مثال: مدير المخازن": "e.g. Warehouse manager",
   "حسابات بدون صلاحية إدارة": "Accounts without admin access",
   "إضافة صنف جديد": "Add new item",
   "إضافة عميل": "Add new customer",

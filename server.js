@@ -496,6 +496,7 @@ const server = http.createServer(async (req, res) => {
             user,
             users: q.usersList(),
             admins: q.adminCount(),
+            alerts: q.lowStockList(1000).length,
             flash: msg,
             error: err,
           })

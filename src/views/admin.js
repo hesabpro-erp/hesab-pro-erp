@@ -588,14 +588,14 @@ export function settingsPage({ user, settings, flash }) {
   return adminShell({ user, title: 'الإعدادات', active: '/app/settings', content, flash });
 }
 
-export function usersPage({ user, users, admins, flash = '', error = '', form = {} }) {
+export function usersPage({ user, users, admins, alerts = 0, flash = '', error = '', form = {} }) {
   const content = `
   ${error ? `<div class="alert alert-error">${esc(error)}</div>` : ''}
   <div class="kpi-grid four">
     ${kpi('المستخدمون', num(users.length), 'حسابات مسجلة')}
     ${kpi('المديرون', num(admins), 'صلاحيات كاملة')}
     ${kpi('الموظفون', num(users.filter((u) => u.role !== 'admin').length), 'حسابات بدون صلاحية إدارة')}
-    ${kpi('التنبيهات', '3', 'بانتظار المراجعة')}
+    ${kpi('التنبيهات', num(alerts), 'أصناف عند حد الطلب أو أقل')}
   </div>
   <div class="card">
     <div class="card-head"><h3>المستخدمون والصلاحيات</h3></div>
@@ -626,7 +626,7 @@ export function usersPage({ user, users, admins, flash = '', error = '', form = 
       <div class="field"><label>البريد الإلكتروني</label><input name="email" type="email" dir="ltr" required value="${esc(form.email || '')}" /></div>
       <div class="field"><label>كلمة المرور</label><input name="password" type="password" minlength="8" required /></div>
       <div class="field"><label>الدور</label><select name="role"><option value="admin">مدير</option><option value="staff">موظف</option><option value="merchant">تاجر</option></select></div>
-      <div class="field"><label>الوظيفة</label><input name="job_title" required value="${esc(form.job_title || 'مدير المخازن')}" /></div>
+      <div class="field"><label>الوظيفة</label><input name="job_title" required placeholder="مثال: مدير المخازن" value="${esc(form.job_title || '')}" /></div>
       <div class="form-actions"><button class="btn" type="submit">إضافة المستخدم</button></div>
     </form>
   </div>`;
