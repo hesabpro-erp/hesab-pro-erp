@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { db, one, all, run, getSetting, isSeeded } from './src/db.js';
 import { seed } from './src/seed.js';
 import { verifyPassword, signSession, readSession } from './src/auth.js';
-import { LANGS, langOf, translateHtml, labelCells } from './src/i18n.js';
+import { LANGS, langOf, translateHtml, labelCells, moneyCells } from './src/i18n.js';
 import * as q from './src/queries.js';
 import { landingPage } from './src/views/landing.js';
 import { loginPage } from './src/views/login.js';
@@ -66,7 +66,7 @@ function redirect(res, location, headers = {}) {
 }
 
 function sendHtml(res, html, status = 200, headers = {}) {
-  let body = labelCells(html);
+  let body = moneyCells(labelCells(html));
   if (res.lang === 'en') {
     body = translateHtml(body).replace('<html lang="ar" dir="rtl">', '<html lang="en" dir="ltr">');
   }
@@ -102,7 +102,8 @@ function landing(res) {
   const kpis = q.todayKpis();
   const series = q.dailySeries(14);
   const top = q.featuredProducts(4);
-  sendHtml(res, landingPage({ kpis, series, topProducts: top }));
+  const phone = q.heroSales(4);
+  sendHtml(res, landingPage({ kpis, series, topProducts: top, phoneProducts: phone }));
 }
 
 function transferStock(productId, fromId, toId, qty) {
@@ -473,7 +474,10 @@ const server = http.createServer(async (req, res) => {
             if (target && target.role === 'admin' && q.adminCount() <= 1) {
               return redirect(res, `/app/admin?err=${encodeURIComponent('لا يمكن حذف آخر مدير في النظام')}`);
             }
-            q.deleteUser(id);
+            const removed = q.deleteUser(id);
+            if (!removed.ok) {
+              return redirect(res, `/app/admin?err=${encodeURIComponent(removed.error)}`);
+            }
             return redirect(res, `/app/admin?msg=${encodeURIComponent('تم حذف المستخدم')}`);
           }
           const name = String(body.get('name') || '').trim();

@@ -250,6 +250,10 @@ export function translateText(text) {
 
 export function translateHtml(html) {
   let out = html.replace(/>([^<]+)</g, (m, inner) => `>${translateText(inner)}<`);
+  // the meta description is page copy, not user data
+  out = out.replace(/(<meta name="description" content=")([^"]*)(")/g, (m, a, val, b) =>
+    HAS_AR.test(val) ? a + translateText(val) + b : m
+  );
   out = out.replace(/(placeholder|title|aria-label|alt|data-label|data-l|value)="([^"]*)"/g, (m, attr, val) =>
     HAS_AR.test(val) ? `${attr}="${translateText(val)}"` : m
   );
@@ -296,3 +300,12 @@ export function langOf(req) {
 }
 
 export const dirOf = (lang) => (lang === 'en' ? 'ltr' : 'rtl');
+
+// Cells whose whole content is a money figure get a class, so the stylesheet can
+// keep them on one line wherever they land.
+export function moneyCells(html) {
+  return html.replace(/<td([^>]*)>\s*([\d,.\u00A0]+\s*(?:ج|EGP|%))\s*<\/td>/g, (m, attrs, value) => {
+    if (/class="/.test(attrs)) return `<td${attrs.replace(/class="([^"]*)"/, 'class="$1 money"')}>${value}</td>`;
+    return `<td${attrs} class="money">${value}</td>`;
+  });
+}

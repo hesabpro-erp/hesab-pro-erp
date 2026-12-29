@@ -147,7 +147,7 @@ export function publicFooter() {
       <ul><li>دليل الاستخدام</li><li>الأسئلة الشائعة</li><li>سياسة الخصوصية</li></ul>
     </div>
   </div>
-  <div class="note">${esc(getSetting('footer_note', 'بيانات تجريبية للعرض.'))} · © 2026 Hesab Pro ERP</div>
+  <div class="note">© 2026 Hesab Pro ERP</div>
 </footer>`;
 }
 

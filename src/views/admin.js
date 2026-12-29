@@ -1,20 +1,27 @@
 import { adminShell, esc, globeIcon, icon, productIcon } from './layout.js';
-import { money, money2, num, arDate, arDateTime, arShortDate, arDay } from '../format.js';
+import { money, money2, num, countLabel, arDate, arDateTime, arShortDate, arDay } from '../format.js';
 
-function chart(series, { height = 260 } = {}) {
+// A chart carries three labels - first, middle and last from its own series,
+// formatted by the same helper the tooltip uses - plus a legend naming the series.
+// No number and no caption per bar: that turns a chart into a table.
+function chart(series, { height = 260, label = 'مبيعات يومية' } = {}) {
+  if (!series.length) return '';
   const max = Math.max(...series.map((s) => s.total), 1);
+  const mid = Math.floor((series.length - 1) / 2);
+  const axis = [series[0], series[mid], series[series.length - 1]];
   return `<div class="chart" style="height:${height}px">
     ${series
       .map((s) => {
-        const h = Math.max(6, Math.round((s.total / max) * 100));
-        return `<div class="col">
-          <div class="val">${esc(num(s.total))}</div>
-          <div class="bar" style="height:${h}%" title="${esc(arShortDate(s.day))} · ${esc(money(s.total))}"></div>
-          <div class="cap">${esc(arShortDate(s.day))}</div>
-        </div>`;
+        const tip = `${arShortDate(s.day)} · ${money(s.total)}`;
+        const h = s.total === 0 ? 0 : Math.max(6, Math.round((s.total / max) * 100));
+        return `<div class="col" title="${esc(tip)}" data-tip="${esc(tip)}"><div class="bar${h ? '' : ' zero'}" style="height:${h}%"></div></div>`;
       })
-      .join('\n    ')}
-  </div>`;
+      .join('')}
+  </div>
+  <div class="chart-axis">
+    ${axis.map((s) => `<span>${esc(arShortDate(s.day))}</span>`).join('')}
+  </div>
+  <div class="chart-legend"><span class="sw"></span>${esc(label)}</div>`;
 }
 
 function kpi(label, value, hint = '', tone = '') {
@@ -33,13 +40,13 @@ export function dashboardPage({ user, kpis, series, activity, lowStock, recent, 
   const content = `
   <div class="kpi-grid">
     ${kpi('مبيعات اليوم', money(kpis.todaySales), `${diff >= 0 ? '▲' : '▼'} ${Math.abs(diff).toFixed(0)}% عن أمس`, diff >= 0 ? 'up' : 'down')}
-    ${kpi('صافي الربح', money(kpis.todayProfit), `${kpis.invoicesToday} فاتورة اليوم`, 'up')}
+    ${kpi('صافي الربح', money(kpis.todayProfit), `${countLabel(kpis.invoicesToday, 'فاتورة واحدة', 'فواتير', 'فاتورة', 'فاتورتين')} اليوم`, 'up')}
     ${kpi('أصناف ناقصة', num(kpis.lowStock), 'تحت حد الطلب', 'down')}
   </div>
 
   <div class="card">
     <div class="card-head">
-      <h3>الأداء خلال 14 يوم</h3><span class="chart-legend"><i></i>المبيعات اليومية</span>
+      <h3>الأداء خلال 14 يوم</h3>
       <span class="muted">إجمالي ${esc(money(series.reduce((a, s) => a + s.total, 0)))}</span>
     </div>
     ${chart(series)}
@@ -52,7 +59,7 @@ export function dashboardPage({ user, kpis, series, activity, lowStock, recent, 
         .map(
           (a) => `<div class="activity-row">
             <div class="name">${productIcon(a.icon, 'cell-icon')}${esc(a.name)}</div>
-            <div class="qty">${esc(num(a.qty))} قطعة</div>
+            <div class="qty">${esc(countLabel(a.qty, 'قطعة واحدة', 'قطع', 'قطعة', 'قطعتين'))}</div>
             <div><a class="chip" href="/app/products">عرض</a></div>
           </div>`
         )
@@ -112,7 +119,7 @@ export function productsPage({ user, products, categories, warehouses = [], flas
     ${kpi('عدد الأصناف', num(products.length), 'في الكتالوج')}
     ${kpi('قيمة المخزون', money(products.reduce((a, p) => a + p.value, 0)), 'بسعر التكلفة')}
     ${kpi('أصناف ناقصة', num(products.filter((p) => p.qty <= p.reorder_level).length), 'تحت حد الطلب', 'down')}
-    ${kpi('عدد التصنيفات', num(categories.length), 'تصنيف')}
+    ${kpi('عدد التصنيفات', num(categories.length), 'في الكتالوج')}
   </div>
 
   <div class="card add-card">
@@ -220,7 +227,7 @@ export function inventoryPage({ user, totals, lowStock, matrix, warehouses, prod
     </div>
 
     <div class="card">
-      <div class="card-head"><h3>أصناف تحت حد الطلب</h3><span class="chip red">${esc(num(lowStock.length))} صنف</span></div>
+      <div class="card-head"><h3>أصناف تحت حد الطلب</h3><span class="chip red">${esc(countLabel(lowStock.length, 'صنف واحد', 'أصناف', 'صنف', 'صنفين'))}</span></div>
       <div class="table-wrap">
         <table class="data">
           <thead><tr><th>الصنف</th><th>المتاح</th><th>حد الطلب</th></tr></thead>
@@ -266,7 +273,7 @@ export function inventoryPage({ user, totals, lowStock, matrix, warehouses, prod
 export function salesPage({ user, sales, summary, flash, customers, products, warehouses }) {
   const content = `
   <div class="kpi-grid four">
-    ${kpi('إجمالي المبيعات', money(summary.total), `${num(summary.invoices)} فاتورة`)}
+    ${kpi('إجمالي المبيعات', money(summary.total), `${countLabel(summary.invoices, 'فاتورة واحدة', 'فواتير', 'فاتورة', 'فاتورتين')}`)}
     ${kpi('المحصّل', money(summary.paid), 'مدفوع فعليًا', 'up')}
     ${kpi('المتبقي على العملاء', money(summary.due), 'آجل', 'down')}
     ${kpi('متوسط الفاتورة', money(summary.invoices ? summary.total / summary.invoices : 0), 'لكل فاتورة')}
@@ -294,7 +301,7 @@ export function salesPage({ user, sales, summary, flash, customers, products, wa
   </div>
 
   <div class="card">
-    <div class="card-head"><h3>سجل الفواتير</h3><span class="muted">آخر ${esc(num(sales.length))} فاتورة</span></div>
+    <div class="card-head"><h3>سجل الفواتير</h3><span class="muted">آخر ${esc(countLabel(sales.length, 'فاتورة واحدة', 'فواتير', 'فاتورة', 'فاتورتين'))}</span></div>
     <div class="table-wrap">
       <table class="data">
         <thead><tr><th>رقم الفاتورة</th><th>العميل</th><th>المخزن</th><th>القناة</th><th>البائع</th><th>التاريخ</th><th>الإجمالي</th><th>الحالة</th></tr></thead>
@@ -365,7 +372,7 @@ export function accountsPage({ user, summary, transactions }) {
   </div>
   <div class="split-2-1">
     <div class="card">
-      <div class="card-head"><h3>حركة الخزينة</h3><span class="muted">آخر ${esc(num(transactions.length))} حركة</span></div>
+      <div class="card-head"><h3>حركة الخزينة</h3><span class="muted">آخر ${esc(countLabel(transactions.length, 'حركة واحدة', 'حركات', 'حركة', 'حركتين'))}</span></div>
       <div class="table-wrap">
         <table class="data">
           <thead><tr><th>النوع</th><th>المرجع</th><th>البيان</th><th>التاريخ</th><th>المبلغ</th></tr></thead>
@@ -418,7 +425,7 @@ export function partiesPage({ user, customers, suppliers, flash = '', error = ''
     </form>
   </div>
   <div class="card">
-    <div class="card-head"><h3>العملاء</h3><span class="muted">${esc(num(customers.length))} عميل</span></div>
+    <div class="card-head"><h3>العملاء</h3><span class="muted">${esc(countLabel(customers.length, 'عميل واحد', 'عملاء', 'عميل', 'عميلين'))}</span></div>
     <div class="table-wrap">
       <table class="data">
         <thead><tr><th>العميل</th><th>النوع</th><th>الهاتف</th><th>المدينة</th><th>إجمالي المشتريات</th><th>الرصيد</th><th></th></tr></thead>
@@ -441,7 +448,7 @@ export function partiesPage({ user, customers, suppliers, flash = '', error = ''
     </div>
   </div>
   <div class="card">
-    <div class="card-head"><h3>الموردون</h3><span class="muted">${esc(num(suppliers.length))} مورد</span></div>
+    <div class="card-head"><h3>الموردون</h3><span class="muted">${esc(countLabel(suppliers.length, 'مورد واحد', 'موردين', 'مورد', 'موردين'))}</span></div>
     <div class="table-wrap">
       <table class="data">
         <thead><tr><th>المورد</th><th>التخصص</th><th>الهاتف</th><th>المدينة</th><th>إجمالي التوريد</th><th>الرصيد</th></tr></thead>
@@ -475,7 +482,7 @@ export function employeesPage({ user, employees }) {
     ${kpi('أمناء مخازن', num(employees.filter((e) => e.role.includes('مخزن')).length), 'في الفروع')}
   </div>
   <div class="card">
-    <div class="card-head"><h3>بيانات الموظفين</h3><span class="muted">${esc(num(employees.length))} موظف</span></div>
+    <div class="card-head"><h3>بيانات الموظفين</h3><span class="muted">${esc(countLabel(employees.length, 'موظف واحد', 'موظفين', 'موظف', 'موظفين'))}</span></div>
     <div class="table-wrap">
       <table class="data">
         <thead><tr><th>الموظف</th><th>الوظيفة</th><th>الهاتف</th><th>المخزن</th><th>تاريخ التعيين</th><th>الراتب</th><th>الحالة</th></tr></thead>
@@ -505,7 +512,7 @@ export function reportsPage({ user, series, profitRows, categories, kpis }) {
   const best = series.reduce((a, s) => (s.total > a.total ? s : a), series[0]);
   const content = `
   <div class="kpi-grid four">
-    ${kpi('مبيعات 14 يوم', money(total), `${num(series.length)} يوم`)}
+    ${kpi('مبيعات 14 يوم', money(total), `${countLabel(series.filter((s) => s.total > 0).length, 'يوم واحد', 'أيام', 'يوم', 'يومين')} بيع`)}
     ${kpi('أفضل يوم', money(best.total), `${arDay(best.day)} ${arShortDate(best.day)}`, 'up')}
     ${kpi('ربح اليوم', money(kpis.todayProfit), 'صافي بعد التكلفة', 'up')}
     ${kpi('قيمة المخزون', money(kpis.stockValue), 'بسعر التكلفة')}
@@ -537,7 +544,7 @@ export function reportsPage({ user, series, profitRows, categories, kpis }) {
         .map((c) => {
           const maxV = Math.max(...categories.map((x) => x.value), 1);
           return `<div style="margin-bottom:14px">
-          <div class="stat-line" style="border:0;padding-bottom:6px"><span>${esc(c.category)} · ${esc(num(c.products))} صنف</span><b>${esc(money(c.value))}</b></div>
+          <div class="stat-line" style="border:0;padding-bottom:6px"><span>${esc(c.category)} · ${esc(countLabel(c.products, 'صنف واحد', 'أصناف', 'صنف', 'صنفين'))}</span><b>${esc(money(c.value))}</b></div>
           <div class="progress"><i style="width:${Math.round((c.value / maxV) * 100)}%"></i></div>
         </div>`;
         })

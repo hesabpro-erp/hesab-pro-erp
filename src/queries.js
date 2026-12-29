@@ -73,6 +73,23 @@ export function topProducts(limit = 6) {
   );
 }
 
+// what the phone in the hero shows: the products that actually earned money,
+// not the same four the cards below it display
+export function heroSales(limit = 4) {
+  return all(
+    `SELECT p.id, p.name, p.unit,
+            coalesce(sum(si.qty),0) AS sold,
+            coalesce(sum(si.qty * si.unit_price),0) AS revenue
+     FROM products p JOIN sale_items si ON si.product_id = p.id
+     WHERE p.id NOT IN (1, 2, 3, 4)
+       AND p.name NOT LIKE '%بوصة%'
+     GROUP BY p.id
+     ORDER BY revenue DESC
+     LIMIT ?`,
+    limit
+  );
+}
+
 export function featuredProducts(limit = 4) {
   return all(
     `SELECT p.id, p.name, p.icon, p.unit, p.category, coalesce(sum(st.qty),0) AS qty
@@ -327,6 +344,10 @@ export function createUser({ name, email, password, role, jobTitle }) {
 }
 
 export function deleteUser(id) {
+  const signed = one('SELECT count(*) AS n FROM sales WHERE user_id = ?', id);
+  if (signed && signed.n > 0) {
+    return { ok: false, error: 'المستخدم سجّل فواتير، لا يمكن حذفه' };
+  }
   run('DELETE FROM users WHERE id = ?', id);
   return { ok: true };
 }

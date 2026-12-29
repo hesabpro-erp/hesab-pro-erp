@@ -32,11 +32,10 @@ export function loginPage({ error = '', kpis, next = '' }) {
     <h2>تحكم في حساباتك ومخزنك<br />من مكان واحد</h2>
     <p>نظام سهل وسريع على الكمبيوتر والموبايل، بالعربي والإنجليزي.</p>
     <div class="stats">
-      <div><b>${esc(num(kpis.todaySales))}</b><span>مبيعات اليوم</span></div>
-      <div><b>${esc(num(kpis.todayProfit))}</b><span>صافي الربح</span></div>
-      <div><b>${esc(num(kpis.lowStock))}</b><span>أصناف ناقصة</span></div>
+      <div><b>${esc(money(kpis.todaySales))}</b><span>مبيعات اليوم</span></div>
+      <div><b>${esc(money(kpis.todayProfit))}</b><span>صافي الربح</span></div>
+      <div><b>${esc(money(kpis.stockValue))}</b><span>قيمة المخزون</span></div>
     </div>
-    <p style="font-size:13px;opacity:.8">${esc(money(kpis.stockValue))} قيمة المخزون الحالية</p>
   </section>
   <section class="auth-main">
     <div class="auth-card">
@@ -60,7 +59,7 @@ export function loginPage({ error = '', kpis, next = '' }) {
         ${DEMO.map(
           (d) => `<button class="demo-btn" type="button" data-email="${esc(d.email)}" data-pass="${esc(d.password)}">
           <span class="demo-line"><b>${esc(d.role)}</b> · ${esc(d.name)}</span>
-          <small class="demo-mail">${esc(d.email)}</small>
+          <small class="demo-mail">${esc(d.email)} · ${esc(d.password)}</small>
           <span class="demo-note">${esc(d.note)}</span>
         </button>`
         ).join('\n        ')}

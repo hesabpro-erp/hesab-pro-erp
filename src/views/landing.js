@@ -1,21 +1,32 @@
 import { doc, publicNav, publicFooter, esc, globeIcon } from './layout.js';
-import { money, num, arShortDate } from '../format.js';
+import { money, num, countLabel, arShortDate, plural } from '../format.js';
 
+// three labels, first middle last from the series, a legend naming the series and
+// a tooltip per bar; a zero draws nothing rather than a stub
 function bars(series, cls = 'mini-bars') {
+  if (!series.length) return '';
   const max = Math.max(...series.map((s) => s.total), 1);
+  const mid = Math.floor((series.length - 1) / 2);
+  const axis = [series[0], series[mid], series[series.length - 1]];
   return `<div class="${cls}">
       ${series
         .map((s) => {
-          const h = Math.max(8, Math.round((s.total / max) * 100));
-          return `<span style="height:${h}%" title="${esc(arShortDate(s.day))} · ${esc(money(s.total))}"></span>`;
+          const h = s.total === 0 ? 0 : Math.max(8, Math.round((s.total / max) * 100));
+          const tip = `${arShortDate(s.day)} · ${money(s.total)}`;
+          return `<span class="${h ? '' : 'zero'}" style="height:${h}%" title="${esc(tip)}" data-tip="${esc(tip)}"></span>`;
         })
         .join('\n      ')}
-    </div>`;
+    </div>
+    <div class="mini-bars-axis">
+      ${axis.map((s) => `<span>${esc(arShortDate(s.day))}</span>`).join('')}
+    </div>
+    <div class="mini-bars-legend"><span class="sw"></span>مبيعات يومية</div>`;
 }
 
+// four real photographs, one per product: the card's photo is the thing it sells
 const PHOTOS = { 1: 'phone', 2: 'laptop', 3: 'headphones', 4: 'printer' };
 
-export function landingPage({ kpis, series, topProducts }) {
+export function landingPage({ kpis, series, topProducts, phoneProducts = [] }) {
   const body = `${publicNav({ active: 'الرئيسية' })}
 <main id="top">
   <section class="hero">
@@ -30,8 +41,8 @@ export function landingPage({ kpis, series, topProducts }) {
       </div>
       <div class="hero-card">
         <div class="mini-grid">
-          <div class="mini-kpi"><div class="v">${num(kpis.todaySales)} ج</div><div class="l">مبيعات اليوم</div></div>
-          <div class="mini-kpi"><div class="v">${num(kpis.todayProfit)} ج</div><div class="l">صافي الربح</div></div>
+          <div class="mini-kpi"><div class="v">${money(kpis.todaySales)}</div><div class="l">مبيعات اليوم</div></div>
+          <div class="mini-kpi"><div class="v">${money(kpis.todayProfit)}</div><div class="l">صافي الربح</div></div>
           <div class="mini-kpi"><div class="v">${num(kpis.lowStock)}</div><div class="l">أصناف ناقصة</div></div>
         </div>
         ${bars(series.slice(-12))}
@@ -42,9 +53,9 @@ export function landingPage({ kpis, series, topProducts }) {
         <div class="phone-screen">
           <div class="phone-head">Sales overview</div>
           <div class="phone-rows">
-            ${topProducts
+            ${(phoneProducts.length ? phoneProducts : topProducts)
               .map(
-                (p) => `<div class="phone-row"><span>${esc(p.name)}</span><span class="q">${num(p.qty)}</span></div>`
+                (p) => `<div class="phone-row"><span class="nm">${esc(p.name)}</span><span class="q">${esc(money(p.revenue ?? 0))}</span></div>`
               )
               .join('\n            ')}
           </div>
@@ -61,11 +72,9 @@ export function landingPage({ kpis, series, topProducts }) {
           .map((p) => {
             const photo = PHOTOS[p.id];
             return `<div class="product-card">
-          <div class="product-thumb">${
-            photo ? `<img src="/img/${photo}.jpg" alt="${esc(p.name)}" width="800" height="600" loading="lazy" />` : ''
-          }</div>
+          <div class="product-thumb"><img src="/img/${photo}.jpg" alt="${esc(p.name)}" width="800" height="600" loading="lazy" /></div>
           <h4>${esc(p.name)}</h4>
-          <span>${num(p.qty)} ${esc(p.unit)}</span>
+          <span>${esc(countLabel(p.qty, `${p.unit} واحدة`, p.unit))} في المخزن</span>
         </div>`;
           })
           .join('\n        ')}
@@ -75,7 +84,7 @@ export function landingPage({ kpis, series, topProducts }) {
 
   <section class="section" id="features">
     <div class="section-head">
-      <h2>كل حاجة محتاجها في مكان واحد</h2>
+      <h2>فواتير ومخزون وأرباح محلك في مكان واحد</h2>
       <p>من أول فاتورة البيع لحد تقرير نهاية الشهر، النظام ماشي معاك خطوة بخطوة.</p>
     </div>
     <div class="feature-grid">
@@ -104,15 +113,7 @@ export function landingPage({ kpis, series, topProducts }) {
         <h3 style="font-size:20px">الأداء خلال 14 يوم</h3>
         <span class="muted">إجمالي المبيعات ${esc(money(series.reduce((a, s) => a + s.total, 0)))}</span>
       </div>
-      <div class="chart" style="height:180px">
-        ${series
-          .map((s, i) => {
-            const max = Math.max(...series.map((x) => x.total), 1);
-            const h = Math.max(8, Math.round((s.total / max) * 100));
-            return `<div class="col"><div class="val">${esc(num(s.total))}</div><div class="bar" style="height:${h}%"></div><div class="cap">${esc(arShortDate(s.day))}</div></div>`;
-          })
-          .join('\n        ')}
-      </div>
+      ${bars(series, 'mini-bars tall')}
     </div>
   </section>
 

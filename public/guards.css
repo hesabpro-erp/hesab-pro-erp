@@ -1,6 +1,6 @@
 
 /* overflow guards: nothing may push the page wider than the viewport */
-html, body { max-width: 100%; overflow-x: hidden; }
+html, body { max-width: 100%; overflow-x: clip; }
 
 main, section, header, footer, nav, div, ul, li, form { min-width: 0; }
 h1, h2, h3, h4, p, td, th, span, a { overflow-wrap: anywhere; word-break: break-word; }

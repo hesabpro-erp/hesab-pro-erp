@@ -68,7 +68,6 @@ body {
   font-family: 'Tajawal', 'Noto Kufi Arabic', system-ui, -apple-system, 'Segoe UI', 'Noto Color Emoji', sans-serif;
   background: var(--bg);
   color: var(--ink);
-  direction: rtl;
   -webkit-font-smoothing: antialiased;
   font-size: 15px;
   line-height: 1.6;
@@ -244,6 +243,8 @@ textarea {
   max-width: 1180px;
   margin: 0 auto;
   padding: 46px 24px 0;
+  /* room for the phone mock, so it cannot sit on the chart card */
+  padding-inline-end: 300px;
   display: grid;
   grid-template-columns: 1.05fr 1fr;
   gap: 40px;
@@ -327,7 +328,7 @@ textarea {
 }
 
 .phone-mock {
-  width: 232px;
+  width: 252px;
   background: #0b1226;
   border-radius: 26px;
   padding: 8px;
@@ -360,6 +361,28 @@ textarea {
 }
 
 .phone-row {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.phone-row .nm {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.phone-row .q {
+  white-space: nowrap;
+  font-weight: 700;
+  color: #0b6b33;
+}
+
+.phone-row {
   background: #f1f4f9;
   border-radius: 9px;
   padding: 9px 12px;
@@ -385,7 +408,7 @@ textarea {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 22px;
-  padding-inline-end: 268px;
+  padding-inline-end: 300px;
 }
 
 .product-card {
@@ -671,7 +694,11 @@ textarea {
 
 .auth-side .stats b {
   display: block;
-  font-size: 20px;
+  font-size: 17px;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: keep-all;
+  letter-spacing: -0.2px;
 }
 
 .auth-side .stats span {
@@ -1121,6 +1148,10 @@ table.data tbody tr:hover {
 
 .cell-strong {
   font-weight: 700;
+}
+
+.data td.cell-muted {
+  white-space: nowrap;
 }
 
 .cell-muted {
@@ -1593,4 +1624,138 @@ table.data tbody tr:hover {
   .device-screen {
     border-radius: 0;
   }
+}
+
+
+/* money never breaks, whatever the table it sits in */
+.money,
+td.money,
+th.money {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: keep-all;
+}
+
+/* a zero bar is nothing, not a stub that reads as a broken bar */
+.chart .bar.zero,
+.mini-bars .bar.zero {
+  min-height: 0;
+  background: none;
+}
+
+.mini-bars-axis {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 0 2px;
+  font-size: 11.5px;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+.mini-bars-legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: #475569;
+}
+
+.mini-bars-legend .sw {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: linear-gradient(to top, #0b6b33, #34d27b);
+}
+
+.mini-bars span {
+  position: relative;
+}
+
+.mini-bars span::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0b1226;
+  color: #fff;
+  font-size: 11px;
+  line-height: 1.4;
+  padding: 4px 7px;
+  border-radius: 6px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+  z-index: 4;
+}
+
+.mini-bars span:hover::after {
+  opacity: 1;
+}
+
+/* ---------------- chart axis, legend and tooltip ----------------
+   three labels (first, middle, last), one legend swatch, one tooltip per bar */
+.chart-axis {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 11.5px;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+.chart-legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: #475569;
+}
+
+.chart-legend .sw {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: linear-gradient(to top, #0b6b33, #34d27b);
+}
+
+.chart .col[data-tip] {
+  cursor: default;
+}
+
+.chart .col[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0b1226;
+  color: #fff;
+  font-size: 11px;
+  line-height: 1.4;
+  padding: 4px 7px;
+  border-radius: 6px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+  z-index: 3;
+}
+
+.chart .col[data-tip]:hover::after {
+  opacity: 1;
+}
+
+.chart .bar.zero {
+  display: none;
+}
+
+.mini-bars.tall {
+  height: 200px;
 }
