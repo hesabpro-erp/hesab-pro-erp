@@ -328,7 +328,7 @@ export function salesPage({ user, sales, summary, flash, customers, products, wa
     <div class="card-head"><h3>سجل الفواتير</h3><span class="muted">آخر ${esc(countLabel(sales.length, 'فاتورة واحدة', 'فواتير', 'فاتورة', 'فاتورتين'))}</span></div>
     <div class="table-wrap">
       <table class="data">
-        <thead><tr><th>رقم الفاتورة</th><th>العميل</th><th>المخزن</th><th>القناة</th><th>البائع</th><th>التاريخ</th><th>الإجمالي</th><th>الحالة</th></tr></thead>
+        <thead><tr><th>رقم الفاتورة</th><th>العميل</th><th>المخزن</th><th>القناة</th><th>البائع</th><th>التاريخ</th><th>الإجمالي</th><th>الحالة</th><th></th></tr></thead>
         <tbody>
           ${sales
             .map(
@@ -341,6 +341,7 @@ export function salesPage({ user, sales, summary, flash, customers, products, wa
               <td class="cell-muted">${esc(arDateTime(s.created_at))}</td>
               <td class="cell-strong">${esc(money(s.total))}</td>
               <td>${statusChip(s.status)}</td>
+              <td><a class="btn btn-sm btn-outline" href="/app/sales/delete?id=${s.id}">حذف</a></td>
             </tr>`
             )
             .join('')}
@@ -365,7 +366,7 @@ export function purchasesPage({ user, purchases }) {
     <div class="card-head"><h3>أوامر الشراء</h3><a class="muted" href="/app/parties">الموردون</a></div>
     <div class="table-wrap">
       <table class="data">
-        <thead><tr><th>رقم الأمر</th><th>المورد</th><th>المخزن</th><th>التاريخ</th><th>الإجمالي</th><th>الحالة</th></tr></thead>
+        <thead><tr><th>رقم الأمر</th><th>المورد</th><th>المخزن</th><th>التاريخ</th><th>الإجمالي</th><th>الحالة</th><th></th></tr></thead>
         <tbody>
           ${purchases
             .map(
@@ -376,6 +377,7 @@ export function purchasesPage({ user, purchases }) {
               <td class="cell-muted">${esc(arDate(p.created_at))}</td>
               <td class="cell-strong">${esc(money(p.total))}</td>
               <td>${statusChip(p.status)}</td>
+              <td><a class="btn btn-sm btn-outline" href="/app/purchases/delete?id=${p.id}">حذف</a></td>
             </tr>`
             )
             .join('')}
@@ -399,7 +401,7 @@ export function accountsPage({ user, summary, transactions }) {
       <div class="card-head"><h3>حركة الخزينة</h3><span class="muted">آخر ${esc(countLabel(transactions.length, 'حركة واحدة', 'حركات', 'حركة', 'حركتين'))}</span></div>
       <div class="table-wrap">
         <table class="data">
-          <thead><tr><th>النوع</th><th>المرجع</th><th>البيان</th><th>التاريخ</th><th>المبلغ</th></tr></thead>
+          <thead><tr><th>النوع</th><th>المرجع</th><th>البيان</th><th>التاريخ</th><th>المبلغ</th><th></th></tr></thead>
           <tbody>
             ${transactions
               .map(
@@ -409,6 +411,7 @@ export function accountsPage({ user, summary, transactions }) {
                 <td>${esc(t.description)}</td>
                 <td class="cell-muted">${esc(arDate(t.created_at))}</td>
                 <td class="cell-strong" style="color:${t.kind === 'قبض' ? '#15803d' : '#b91c1c'}">${t.kind === 'قبض' ? '+' : '−'} ${esc(money(t.amount))}</td>
+                <td><a class="btn btn-sm btn-outline" href="/app/accounts/delete?id=${t.id}">حذف</a></td>
               </tr>`
               )
               .join('')}

@@ -317,6 +317,63 @@ export function createCustomer({ name, phone, city, kind }) {
   return { id: Number(info.lastInsertRowid) };
 }
 
+// Deleting a sale is not deleting a row: it puts the stock back, removes the cash
+// entry the sale created, and clears whatever it left on the customer's balance.
+// All of it in one transaction, so a failure leaves the books as they were.
+export function deleteSale(id) {
+  const sale = one('SELECT * FROM sales WHERE id = ?', id);
+  if (!sale) {
+    return { ok: false, error: 'الفاتورة غير موجودة، ربما حُذفت بالفعل' };
+  }
+  const items = all('SELECT * FROM sale_items WHERE sale_id = ?', id);
+  run('BEGIN');
+  try {
+    for (const it of items) {
+      const row = one('SELECT 1 AS there FROM stock WHERE product_id = ? AND warehouse_id = ?', it.product_id, sale.warehouse_id);
+      if (row) {
+        run('UPDATE stock SET qty = qty + ? WHERE product_id = ? AND warehouse_id = ?', it.qty, it.product_id, sale.warehouse_id);
+      } else {
+        run('INSERT INTO stock (product_id, warehouse_id, qty) VALUES (?, ?, ?)', it.product_id, sale.warehouse_id, it.qty);
+      }
+    }
+    // the cash this invoice brought in goes with it
+    run('DELETE FROM transactions WHERE ref = ?', sale.invoice_no);
+    // an unpaid invoice left a balance behind; take it back off
+    const unpaid = Number(sale.total) - Number(sale.paid);
+    if (unpaid > 0) {
+      run('UPDATE customers SET balance = balance - ? WHERE id = ?', unpaid, sale.customer_id);
+    }
+    run('DELETE FROM sale_items WHERE sale_id = ?', id);
+    run('DELETE FROM sales WHERE id = ?', id);
+    run('COMMIT');
+    return { ok: true, invoiceNo: sale.invoice_no, items: items.length };
+  } catch (err) {
+    run('ROLLBACK');
+    return { ok: false, error: 'الحذف لم يكتمل، والبيانات زي ما هي' };
+  }
+}
+
+// A purchase that already entered the warehouse is not a row to remove: the stock
+// is in and only a return can take it out again.
+export function deletePurchase(id) {
+  const purchase = one('SELECT * FROM purchases WHERE id = ?', id);
+  if (!purchase) {
+    return { ok: false, error: 'أمر الشراء غير موجود، ربما حُذف بالفعل' };
+  }
+  if (purchase.status === 'مستلمة') {
+    return { ok: false, error: 'أمر الشراء مستلم ودخل المخزن، اعمل مرتجع شراء بدل الحذف' };
+  }
+  run('BEGIN');
+  try {
+    run('DELETE FROM purchases WHERE id = ?', id);
+    run('COMMIT');
+    return { ok: true, invoiceNo: purchase.invoice_no };
+  } catch (err) {
+    run('ROLLBACK');
+    return { ok: false, error: 'الحذف لم يكتمل، والبيانات زي ما هي' };
+  }
+}
+
 export function deleteCustomer(id) {
   if (!one('SELECT id FROM customers WHERE id = ?', id)) {
     return { ok: false, error: 'العميل غير موجود، ربما حُذف بالفعل' };

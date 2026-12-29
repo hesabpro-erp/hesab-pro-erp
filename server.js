@@ -11,6 +11,7 @@ import { landingPage } from './src/views/landing.js';
 import { loginPage } from './src/views/login.js';
 import { doc } from './src/views/layout.js';
 import * as admin from './src/views/admin.js';
+import { money } from './src/format.js';
 import { warehousePage, salesRepPage } from './src/views/mobile.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -418,6 +419,73 @@ const server = http.createServer(async (req, res) => {
         return;
       }
 
+      if (pathname === '/app/sales/delete') {
+        if (req.method === 'GET') {
+          const id = Number(url.searchParams.get('id'));
+          const sale = one('SELECT * FROM sales WHERE id = ?', id);
+          if (!sale) {
+            return redirect(res, `/app/sales?err=${encodeURIComponent('الفاتورة غير موجودة، ربما حُذفت بالفعل')}`);
+          }
+          const lines = one('SELECT count(*) AS n FROM sale_items WHERE sale_id = ?', id);
+          const customer = one('SELECT name FROM customers WHERE id = ?', sale.customer_id);
+          sendHtml(
+            res,
+            admin.confirmDeletePage({
+              user,
+              title: 'حذف فاتورة',
+              name: sale.invoice_no,
+              id,
+              detail: [customer ? customer.name : '', sale.status, `${lines ? lines.n : 0} سطر`],
+              consequences: [
+                'الكميات هترجع للمخزن اللي خرجت منه.',
+                sale.paid > 0 ? 'قيد القبض اللي الفاتورة عملته هيتشال من الخزينة.' : 'الفاتورة آجلة، فمفيش قيد خزينة عليها.',
+                'الحذف مفيش رجوع فيه.',
+              ],
+              action: '/app/sales/delete',
+              cancel: '/app/sales',
+            })
+          );
+          return;
+        }
+        const body = await readBody(req);
+        const out = q.deleteSale(Number(body.get('id')));
+        if (!out.ok) return redirect(res, `/app/sales?err=${encodeURIComponent(out.error)}`);
+        return redirect(res, `/app/sales?msg=${encodeURIComponent(`تم حذف الفاتورة ${out.invoiceNo} ورجّعنا الكميات للمخزن`)}`);
+      }
+
+      if (pathname === '/app/purchases/delete') {
+        if (req.method === 'GET') {
+          const id = Number(url.searchParams.get('id'));
+          const purchase = one('SELECT * FROM purchases WHERE id = ?', id);
+          if (!purchase) {
+            return redirect(res, `/app/purchases?err=${encodeURIComponent('أمر الشراء غير موجود، ربما حُذف بالفعل')}`);
+          }
+          sendHtml(
+            res,
+            admin.confirmDeletePage({
+              user,
+              title: 'حذف أمر شراء',
+              name: purchase.invoice_no,
+              id,
+              detail: [purchase.status, money(purchase.total)],
+              consequences: [
+                purchase.status === 'مستلمة'
+                  ? 'الأمر مستلم ودخل المخزن، فالحذف مش هينفع، والحل مرتجع شراء.'
+                  : 'الأمر لسه ما دخلش المخزن، فحذفه مش هيأثر على الكميات.',
+                'الحذف مفيش رجوع فيه.',
+              ],
+              action: '/app/purchases/delete',
+              cancel: '/app/purchases',
+            })
+          );
+          return;
+        }
+        const body = await readBody(req);
+        const out = q.deletePurchase(Number(body.get('id')));
+        if (!out.ok) return redirect(res, `/app/purchases?err=${encodeURIComponent(out.error)}`);
+        return redirect(res, `/app/purchases?msg=${encodeURIComponent(`تم حذف أمر الشراء ${out.invoiceNo}`)}`);
+      }
+
       if (pathname === '/app/sales/new' && req.method === 'POST') {
         const body = await readBody(req);
         const result = createSale({
@@ -457,6 +525,20 @@ const server = http.createServer(async (req, res) => {
       if (pathname === '/app/purchases') {
         sendHtml(res, admin.purchasesPage({ user, purchases: q.purchasesList() }));
         return;
+      }
+
+      if (pathname === '/app/accounts/delete') {
+        const id = Number(url.searchParams.get('id'));
+        const tx = one('SELECT * FROM transactions WHERE id = ?', id);
+        if (!tx) {
+          return redirect(res, `/app/accounts?err=${encodeURIComponent('الحركة غير موجودة، ربما حُذفت بالفعل')}`);
+        }
+        const sale = one('SELECT id FROM sales WHERE invoice_no = ?', tx.ref);
+        const where = sale ? `الفاتورة ${tx.ref}` : `المستند ${tx.ref}`;
+        return redirect(
+          res,
+          `/app/accounts?err=${encodeURIComponent(`الحركة دي ناتجة عن ${where}، فمش بتتحذف لوحدها. احذف ${where} وهي تتشال معاها`)}`
+        );
       }
 
       if (pathname === '/app/accounts') {
