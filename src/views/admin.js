@@ -1,4 +1,4 @@
-import { adminShell, esc, globeIcon } from './layout.js';
+import { adminShell, esc, globeIcon, icon, productIcon } from './layout.js';
 import { money, money2, num, arDate, arDateTime, arShortDate, arDay } from '../format.js';
 
 function chart(series, { height = 260 } = {}) {
@@ -39,7 +39,7 @@ export function dashboardPage({ user, kpis, series, activity, lowStock, recent, 
 
   <div class="card">
     <div class="card-head">
-      <h3>الأداء خلال 14 يوم</h3>
+      <h3>الأداء خلال 14 يوم</h3><span class="chart-legend"><i></i>المبيعات اليومية</span>
       <span class="muted">إجمالي ${esc(money(series.reduce((a, s) => a + s.total, 0)))}</span>
     </div>
     ${chart(series)}
@@ -51,7 +51,7 @@ export function dashboardPage({ user, kpis, series, activity, lowStock, recent, 
       ${activity
         .map(
           (a) => `<div class="activity-row">
-            <div class="name"><span class="cell-icon"><span class="emoji">${esc(a.icon)}</span></span>${esc(a.name)}</div>
+            <div class="name">${productIcon(a.icon, 'cell-icon')}${esc(a.name)}</div>
             <div class="qty">${esc(num(a.qty))} قطعة</div>
             <div><a class="chip" href="/app/products">عرض</a></div>
           </div>`
@@ -65,7 +65,7 @@ export function dashboardPage({ user, kpis, series, activity, lowStock, recent, 
         .slice(0, 5)
         .map(
           (p) => `<div class="activity-row">
-            <div class="name"><span class="cell-icon"><span class="emoji">${esc(p.icon)}</span></span>${esc(p.name)}</div>
+            <div class="name">${productIcon(p.icon, 'cell-icon')}${esc(p.name)}</div>
             <div class="qty">${esc(num(p.qty))} / ${esc(num(p.reorder_level))}</div>
             <div><span class="chip red">اطلب</span></div>
           </div>`
@@ -104,14 +104,35 @@ export function dashboardPage({ user, kpis, series, activity, lowStock, recent, 
   return adminShell({ user, title: 'لوحة التحكم', active: '/app', content, flash });
 }
 
-export function productsPage({ user, products, categories, flash, category = 'الكل' }) {
+export function productsPage({ user, products, categories, warehouses = [], flash, error = '', form = {}, category = 'الكل' }) {
   const filtered = category === 'الكل' ? products : products.filter((p) => p.category === category);
   const content = `
+  ${error ? `<div class="alert alert-error">${esc(error)}</div>` : ''}
   <div class="kpi-grid four">
     ${kpi('عدد الأصناف', num(products.length), 'في الكتالوج')}
     ${kpi('قيمة المخزون', money(products.reduce((a, p) => a + p.value, 0)), 'بسعر التكلفة')}
     ${kpi('أصناف ناقصة', num(products.filter((p) => p.qty <= p.reorder_level).length), 'تحت حد الطلب', 'down')}
     ${kpi('عدد التصنيفات', num(categories.length), 'تصنيف')}
+  </div>
+
+  <div class="card add-card">
+    <div class="card-head"><h3>إضافة صنف جديد</h3></div>
+    <form method="post" action="/app/products" class="form-grid">
+      <input type="hidden" name="action" value="create" />
+      <div class="field"><label>اسم الصنف</label><input name="name" required value="${esc(form.name || '')}" /></div>
+      <div class="field"><label>الاسم بالإنجليزي</label><input name="name_en" dir="ltr" required value="${esc(form.name_en || '')}" /></div>
+      <div class="field"><label>التصنيف</label><input name="category" required list="cats" value="${esc(form.category || '')}" />
+        <datalist id="cats">${categories.map((c) => `<option value="${esc(c)}"></option>`).join('')}</datalist>
+      </div>
+      <div class="field"><label>التكلفة</label><input name="cost" type="number" step="0.01" min="0" required value="${esc(form.cost || '')}" /></div>
+      <div class="field"><label>سعر البيع</label><input name="price" type="number" step="0.01" min="0" required value="${esc(form.price || '')}" /></div>
+      <div class="field"><label>حد الطلب</label><input name="reorder" type="number" min="0" value="${esc(form.reorder || 5)}" /></div>
+      <div class="field"><label>الكمية الافتتاحية</label><input name="qty" type="number" min="0" value="${esc(form.qty || 0)}" /></div>
+      <div class="field"><label>المخزن</label><select name="warehouse_id">${warehouses
+        .map((w) => `<option value="${w.id}">${esc(w.name)}</option>`)
+        .join('')}</select></div>
+      <div class="form-actions"><button class="btn" type="submit">إضافة الصنف</button></div>
+    </form>
   </div>
 
   <div class="card">
@@ -125,12 +146,12 @@ export function productsPage({ user, products, categories, flash, category = 'ا
     </div>
     <div class="table-wrap">
       <table class="data">
-        <thead><tr><th>الصنف</th><th>الكود</th><th>التصنيف</th><th>التكلفة</th><th>سعر البيع</th><th>المخزون</th><th>حد الطلب</th><th>الحالة</th></tr></thead>
+        <thead><tr><th>الصنف</th><th>الكود</th><th>التصنيف</th><th>التكلفة</th><th>سعر البيع</th><th>المخزون</th><th>حد الطلب</th><th>الحالة</th><th></th></tr></thead>
         <tbody>
           ${filtered
             .map(
               (p) => `<tr>
-              <td><div class="cell-icon"><span class="emoji">${esc(p.icon)}</span><div><div class="cell-strong">${esc(p.name)}</div><div class="cell-muted">${esc(p.name_en)}</div></div></div></td>
+              <td><div class="cell-icon">${productIcon(p.icon)}<div><div class="cell-strong">${esc(p.name)}</div><div class="cell-muted">${esc(p.name_en)}</div></div></div></td>
               <td class="cell-muted">${esc(p.sku)}</td>
               <td><span class="chip navy">${esc(p.category)}</span></td>
               <td class="cell-muted">${esc(money(p.cost))}</td>
@@ -138,6 +159,7 @@ export function productsPage({ user, products, categories, flash, category = 'ا
               <td>${esc(num(p.qty))} ${esc(p.unit)}</td>
               <td class="cell-muted">${esc(num(p.reorder_level))}</td>
               <td>${p.qty <= p.reorder_level ? '<span class="chip red">ناقص</span>' : '<span class="chip">متاح</span>'}</td>
+              <td><form method="post" action="/app/products" class="inline-form" onsubmit="return confirm('حذف الصنف؟');"><input type="hidden" name="action" value="delete" /><input type="hidden" name="id" value="${p.id}" /><button class="btn btn-sm btn-outline" type="submit">حذف</button></form></td>
             </tr>`
             )
             .join('\n          ')}
@@ -205,7 +227,7 @@ export function inventoryPage({ user, totals, lowStock, matrix, warehouses, prod
           <tbody>
             ${lowStock
               .map(
-                (p) => `<tr><td><div class="cell-icon"><span class="emoji">${esc(p.icon)}</span>${esc(p.name)}</div></td>
+                (p) => `<tr><td><div class="cell-icon">${productIcon(p.icon)}${esc(p.name)}</div></td>
                 <td class="cell-strong">${esc(num(p.qty))}</td><td class="cell-muted">${esc(num(p.reorder_level))}</td></tr>`
               )
               .join('')}
@@ -230,7 +252,7 @@ export function inventoryPage({ user, totals, lowStock, matrix, warehouses, prod
                   return `<td class="${cell === 0 ? 'cell-muted' : ''}">${esc(num(cell))}</td>`;
                 })
                 .join('');
-              return `<tr><td><div class="cell-icon"><span class="emoji">${esc(row.icon)}</span>${esc(row.name)}</div></td>${cells}<td class="cell-strong">${esc(num(row.total))}</td></tr>`;
+              return `<tr><td><div class="cell-icon">${productIcon(row.icon)}${esc(row.name)}</div></td>${cells}<td class="cell-strong">${esc(num(row.total))}</td></tr>`;
             })
             .join('')}
         </tbody>
@@ -375,19 +397,31 @@ export function accountsPage({ user, summary, transactions }) {
   return adminShell({ user, title: 'الحسابات', active: '/app/accounts', content });
 }
 
-export function partiesPage({ user, customers, suppliers }) {
+export function partiesPage({ user, customers, suppliers, flash = '', error = '', form = {} }) {
   const content = `
+  ${error ? `<div class="alert alert-error">${esc(error)}</div>` : ''}
   <div class="kpi-grid four">
     ${kpi('العملاء', num(customers.length), 'مسجلين')}
     ${kpi('أرصدة العملاء', money(customers.reduce((a, c) => a + c.balance, 0)), 'مستحق لنا', 'down')}
     ${kpi('الموردون', num(suppliers.length), 'مورد نشط')}
     ${kpi('أرصدة الموردين', money(suppliers.reduce((a, s) => a + s.balance, 0)), 'مستحق علينا', 'down')}
   </div>
+  <div class="card add-card">
+    <div class="card-head"><h3>إضافة عميل</h3></div>
+    <form method="post" action="/app/parties" class="form-grid">
+      <input type="hidden" name="action" value="create" />
+      <div class="field"><label>اسم العميل</label><input name="name" required value="${esc(form.name || '')}" /></div>
+      <div class="field"><label>الهاتف</label><input name="phone" dir="ltr" required value="${esc(form.phone || '')}" /></div>
+      <div class="field"><label>المدينة</label><input name="city" required value="${esc(form.city || '')}" /></div>
+      <div class="field"><label>النوع</label><select name="kind"><option>محل</option><option>شركة</option><option>مصنع</option><option>سلسلة</option></select></div>
+      <div class="form-actions"><button class="btn" type="submit">إضافة العميل</button></div>
+    </form>
+  </div>
   <div class="card">
     <div class="card-head"><h3>العملاء</h3><span class="muted">${esc(num(customers.length))} عميل</span></div>
     <div class="table-wrap">
       <table class="data">
-        <thead><tr><th>العميل</th><th>النوع</th><th>الهاتف</th><th>المدينة</th><th>إجمالي المشتريات</th><th>الرصيد</th></tr></thead>
+        <thead><tr><th>العميل</th><th>النوع</th><th>الهاتف</th><th>المدينة</th><th>إجمالي المشتريات</th><th>الرصيد</th><th></th></tr></thead>
         <tbody>
           ${customers
             .map(
@@ -398,6 +432,7 @@ export function partiesPage({ user, customers, suppliers }) {
               <td class="cell-muted">${esc(c.city)}</td>
               <td>${esc(money(c.bought))}</td>
               <td class="${c.balance > 0 ? 'cell-strong' : 'cell-muted'}">${esc(money(c.balance))}</td>
+              <td><form method="post" action="/app/parties" class="inline-form" onsubmit="return confirm('حذف العميل؟');"><input type="hidden" name="action" value="delete" /><input type="hidden" name="id" value="${c.id}" /><button class="btn btn-sm btn-outline" type="submit">حذف</button></form></td>
             </tr>`
             )
             .join('')}
@@ -427,7 +462,7 @@ export function partiesPage({ user, customers, suppliers }) {
       </table>
     </div>
   </div>`;
-  return adminShell({ user, title: 'العملاء والموردون', active: '/app/parties', content });
+  return adminShell({ user, title: 'العملاء والموردون', active: '/app/parties', content, flash });
 }
 
 export function employeesPage({ user, employees }) {
@@ -448,7 +483,7 @@ export function employeesPage({ user, employees }) {
           ${employees
             .map(
               (e) => `<tr>
-              <td><div class="cell-icon"><span class="avatar">${esc(e.name.slice(0, 1))}</span><span class="cell-strong">${esc(e.name)}</span></div></td>
+              <td><div class="cell-icon"><span class="avatar">${icon('badge')}</span><span class="cell-strong">${esc(e.name)}</span></div></td>
               <td><span class="chip navy">${esc(e.role)}</span></td>
               <td class="cell-muted" dir="ltr">${esc(e.phone)}</td>
               <td class="cell-muted">${esc(e.warehouse || '—')}</td>
@@ -488,7 +523,7 @@ export function reportsPage({ user, series, profitRows, categories, kpis }) {
           <tbody>
             ${profitRows
               .map(
-                (p) => `<tr><td><div class="cell-icon"><span class="emoji">${esc(p.icon)}</span>${esc(p.name)}</div></td>
+                (p) => `<tr><td><div class="cell-icon">${productIcon(p.icon)}${esc(p.name)}</div></td>
                 <td>${esc(num(p.qty))}</td><td>${esc(money(p.revenue))}</td><td class="cell-strong" style="color:#15803d">${esc(money(p.profit))}</td></tr>`
               )
               .join('')}
@@ -551,4 +586,49 @@ export function settingsPage({ user, settings, flash }) {
     </div>
   </div>`;
   return adminShell({ user, title: 'الإعدادات', active: '/app/settings', content, flash });
+}
+
+export function usersPage({ user, users, admins, flash = '', error = '', form = {} }) {
+  const content = `
+  ${error ? `<div class="alert alert-error">${esc(error)}</div>` : ''}
+  <div class="kpi-grid four">
+    ${kpi('المستخدمون', num(users.length), 'حسابات مسجلة')}
+    ${kpi('المديرون', num(admins), 'صلاحيات كاملة')}
+    ${kpi('الدور', esc(user.role === 'admin' ? 'مدير' : user.role), 'حسابك الحالي')}
+    ${kpi('التنبيهات', '3', 'بانتظار المراجعة')}
+  </div>
+  <div class="card">
+    <div class="card-head"><h3>المستخدمون والصلاحيات</h3></div>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>المستخدم</th><th>الدور</th><th>الوظيفة</th><th>البريد</th><th></th></tr></thead>
+        <tbody>
+          ${users
+            .map(
+              (u) => `<tr>
+              <td class="cell-strong">${esc(u.name)}${u.id === user.id ? ' <span class="chip navy">حسابك</span>' : ''}</td>
+              <td><span class="chip ${u.role === 'admin' ? 'navy' : ''}">${esc(u.role === 'admin' ? 'مدير' : u.role === 'staff' ? 'موظف' : 'تاجر')}</span></td>
+              <td class="cell-muted">${esc(u.job_title)}</td>
+              <td class="cell-muted" dir="ltr">${esc(u.email)}</td>
+              <td>${u.id === user.id ? '<span class="cell-muted">لا يمكن حذف حسابك</span>' : `<form method="post" action="/app/admin" class="inline-form" onsubmit="return confirm('حذف هذا المستخدم؟');"><input type="hidden" name="action" value="delete" /><input type="hidden" name="id" value="${u.id}" /><button class="btn btn-sm btn-outline" type="submit">حذف</button></form>`}</td>
+            </tr>`
+            )
+            .join('')}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card add-card">
+    <div class="card-head"><h3>إضافة مستخدم</h3></div>
+    <form method="post" action="/app/admin" class="form-grid">
+      <input type="hidden" name="action" value="create" />
+      <div class="field"><label>الاسم</label><input name="name" required value="${esc(form.name || '')}" /></div>
+      <div class="field"><label>البريد الإلكتروني</label><input name="email" type="email" dir="ltr" required value="${esc(form.email || '')}" /></div>
+      <div class="field"><label>كلمة المرور</label><input name="password" type="password" minlength="8" required /></div>
+      <div class="field"><label>الدور</label><select name="role"><option value="admin">مدير</option><option value="staff">موظف</option><option value="merchant">تاجر</option></select></div>
+      <div class="field"><label>الوظيفة</label><input name="job_title" required value="${esc(form.job_title || 'مدير المخازن')}" /></div>
+      <div class="form-actions"><button class="btn" type="submit">إضافة المستخدم</button></div>
+    </form>
+  </div>`;
+  return adminShell({ user, title: 'المستخدمون والصلاحيات', active: '/app/admin', content, flash });
 }

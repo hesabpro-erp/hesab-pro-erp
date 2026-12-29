@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { db, one, all, run, getSetting, isSeeded } from './src/db.js';
 import { seed } from './src/seed.js';
 import { verifyPassword, signSession, readSession } from './src/auth.js';
+import { LANGS, langOf, translateHtml, labelCells } from './src/i18n.js';
 import * as q from './src/queries.js';
 import { landingPage } from './src/views/landing.js';
 import { loginPage } from './src/views/login.js';
@@ -65,8 +66,12 @@ function redirect(res, location, headers = {}) {
 }
 
 function sendHtml(res, html, status = 200, headers = {}) {
+  let body = labelCells(html);
+  if (res.lang === 'en') {
+    body = translateHtml(body).replace('<html lang="ar" dir="rtl">', '<html lang="en" dir="ltr">');
+  }
   res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', ...headers });
-  res.end(html);
+  res.end(body);
 }
 
 function serveStatic(req, res, pathname) {
@@ -179,6 +184,18 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  res.lang = langOf(req);
+
+  if (pathname.startsWith('/lang/')) {
+    const code = pathname.slice(6);
+    if (LANGS.includes(code)) {
+      let back = '/';
+      try { if (req.headers.referer) { const u = new URL(req.headers.referer); back = u.pathname + u.search; } } catch {}
+      redirect(res, back, { 'Set-Cookie': `lang=${code}; Path=/; Max-Age=31536000; SameSite=Lax` });
+      return;
+    }
+  }
+
   if (serveStatic(req, res, pathname)) return;
 
   const user = currentUser(req);
@@ -254,7 +271,7 @@ const server = http.createServer(async (req, res) => {
         return;
       }
 
-      if (pathname === '/app/products') {
+      if (pathname === '/app/products' && req.method === 'GET') {
         const products = q.stockByProduct();
         const categories = [...new Set(products.map((p) => p.category))];
         sendHtml(
@@ -263,11 +280,59 @@ const server = http.createServer(async (req, res) => {
             user,
             products,
             categories,
+            warehouses: q.warehouses(),
             category: url.searchParams.get('category') || 'الكل',
             flash: msg,
+            error: err,
+            form: {
+              name: url.searchParams.get('name') || '',
+              name_en: url.searchParams.get('name_en') || '',
+              category: url.searchParams.get('category') || '',
+              cost: url.searchParams.get('cost') || '',
+              price: url.searchParams.get('price') || '',
+              reorder: url.searchParams.get('reorder') || '',
+              qty: url.searchParams.get('qty') || '',
+            },
           })
         );
         return;
+      }
+
+      if (pathname === '/app/products' && req.method === 'POST') {
+        const body = await readBody(req);
+        const action = String(body.get('action') || 'create');
+        if (action === 'delete') {
+          const out = q.deleteProduct(Number(body.get('id')));
+          if (!out.ok) return redirect(res, `/app/products?err=${encodeURIComponent(out.error)}`);
+          return redirect(res, `/app/products?msg=${encodeURIComponent('تم حذف الصنف')}`);
+        }
+        const name = String(body.get('name') || '').trim();
+        const nameEn = String(body.get('name_en') || '').trim();
+        const category = String(body.get('category') || '').trim();
+        if (!name || !nameEn || !category) {
+          const keep = new URLSearchParams({
+            err: 'اكمل بيانات الصنف',
+            name: String(body.get('name') || ''),
+            name_en: String(body.get('name_en') || ''),
+            category: String(body.get('category') || ''),
+            cost: String(body.get('cost') || ''),
+            price: String(body.get('price') || ''),
+            reorder: String(body.get('reorder') || ''),
+            qty: String(body.get('qty') || ''),
+          });
+          return redirect(res, `/app/products?${keep.toString()}`);
+        }
+        const out = q.createProduct({
+          name,
+          nameEn,
+          category,
+          cost: Number(body.get('cost') || 0),
+          price: Number(body.get('price') || 0),
+          reorder: Number(body.get('reorder') || 0),
+          qty: Number(body.get('qty') || 0),
+          warehouseId: Number(body.get('warehouse_id') || 1),
+        });
+        return redirect(res, `/app/products?msg=${encodeURIComponent(`تمت إضافة الصنف ${out.sku}`)}`);
       }
 
       if (pathname === '/app/inventory') {
@@ -371,8 +436,70 @@ const server = http.createServer(async (req, res) => {
         return;
       }
 
-      if (pathname === '/app/parties') {
-        sendHtml(res, admin.partiesPage({ user, customers: q.customersList(), suppliers: q.suppliersList() }));
+      if (pathname === '/app/parties' && req.method === 'GET') {
+        sendHtml(res, admin.partiesPage({ user, customers: q.customersList(), suppliers: q.suppliersList(), flash: msg, error: err }));
+        return;
+      }
+
+      if (pathname === '/app/parties' && req.method === 'POST') {
+        const body = await readBody(req);
+        const action = String(body.get('action') || 'create');
+        if (action === 'delete') {
+          const out = q.deleteCustomer(Number(body.get('id')));
+          if (!out.ok) return redirect(res, `/app/parties?err=${encodeURIComponent(out.error)}`);
+          return redirect(res, `/app/parties?msg=${encodeURIComponent('تم حذف العميل')}`);
+        }
+        const name = String(body.get('name') || '').trim();
+        const phone = String(body.get('phone') || '').trim();
+        const city = String(body.get('city') || '').trim();
+        const kind = String(body.get('kind') || 'محل').trim();
+        if (!name || !phone || !city) {
+          return redirect(res, `/app/parties?err=${encodeURIComponent('اكمل بيانات العميل')}`);
+        }
+        q.createCustomer({ name, phone, city, kind });
+        return redirect(res, `/app/parties?msg=${encodeURIComponent(`تمت إضافة العميل ${name}`)}`);
+      }
+
+      if (pathname === '/app/admin') {
+        if (req.method === 'POST') {
+          const body = await readBody(req);
+          const action = String(body.get('action') || 'create');
+          if (action === 'delete') {
+            const id = Number(body.get('id'));
+            if (id === user.id) {
+              return redirect(res, `/app/admin?err=${encodeURIComponent('لا يمكنك حذف حسابك')}`);
+            }
+            const target = one('SELECT * FROM users WHERE id = ?', id);
+            if (target && target.role === 'admin' && q.adminCount() <= 1) {
+              return redirect(res, `/app/admin?err=${encodeURIComponent('لا يمكن حذف آخر مدير في النظام')}`);
+            }
+            q.deleteUser(id);
+            return redirect(res, `/app/admin?msg=${encodeURIComponent('تم حذف المستخدم')}`);
+          }
+          const name = String(body.get('name') || '').trim();
+          const email = String(body.get('email') || '').trim().toLowerCase();
+          const password = String(body.get('password') || '');
+          const role = String(body.get('role') || 'staff');
+          const jobTitle = String(body.get('job_title') || '').trim();
+          if (!name || !email || password.length < 8) {
+            return redirect(res, `/app/admin?err=${encodeURIComponent('اكمل البيانات وكلمة المرور 8 حروف على الأقل')}`);
+          }
+          if (one('SELECT id FROM users WHERE lower(email) = ?', email)) {
+            return redirect(res, `/app/admin?err=${encodeURIComponent('البريد مستخدم بالفعل')}`);
+          }
+          q.createUser({ name, email, password, role, jobTitle: jobTitle || 'موظف' });
+          return redirect(res, `/app/admin?msg=${encodeURIComponent(`تمت إضافة ${name}`)}`);
+        }
+        sendHtml(
+          res,
+          admin.usersPage({
+            user,
+            users: q.usersList(),
+            admins: q.adminCount(),
+            flash: msg,
+            error: err,
+          })
+        );
         return;
       }
 

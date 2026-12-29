@@ -1,4 +1,5 @@
-import { all, one } from './db.js';
+import { all, one, run } from './db.js';
+import { hashPassword } from './auth.js';
 
 export function todayKpis() {
   const sales = one(
@@ -248,4 +249,84 @@ export function warehouseTotals() {
      LEFT JOIN products p ON p.id = st.product_id
      GROUP BY w.id ORDER BY w.id`
   );
+}
+
+// ---------------- write side (create / delete) ----------------
+export function nextProductSku() {
+  const row = one("SELECT sku FROM products ORDER BY id DESC LIMIT 1");
+  const n = row ? Number(String(row.sku).replace(/\D/g, '')) : 1000;
+  return `SKU-${(Number.isFinite(n) ? n : 1000) + 1}`;
+}
+
+export function createProduct({ name, nameEn, category, cost, price, reorder, qty, warehouseId }) {
+  const sku = nextProductSku();
+  const info = run(
+    `INSERT INTO products (sku, name, name_en, category, icon, unit, cost, price, reorder_level)
+     VALUES (?, ?, ?, ?, '📦', 'قطعة', ?, ?, ?)`,
+    sku,
+    name,
+    nameEn,
+    category,
+    cost,
+    price,
+    reorder
+  );
+  const id = Number(info.lastInsertRowid);
+  run('INSERT INTO stock (product_id, warehouse_id, qty) VALUES (?, ?, ?)', id, warehouseId, qty);
+  return { id, sku };
+}
+
+export function deleteProduct(id) {
+  const used = one('SELECT count(*) AS n FROM sale_items WHERE product_id = ?', id);
+  if (used && used.n > 0) {
+    return { ok: false, error: 'الصنف مستخدم في فواتير ولا يمكن حذفه' };
+  }
+  run('DELETE FROM stock WHERE product_id = ?', id);
+  run('DELETE FROM products WHERE id = ?', id);
+  return { ok: true };
+}
+
+export function createCustomer({ name, phone, city, kind }) {
+  const info = run(
+    'INSERT INTO customers (name, phone, city, kind, balance) VALUES (?, ?, ?, ?, 0)',
+    name,
+    phone,
+    city,
+    kind
+  );
+  return { id: Number(info.lastInsertRowid) };
+}
+
+export function deleteCustomer(id) {
+  const used = one('SELECT count(*) AS n FROM sales WHERE customer_id = ?', id);
+  if (used && used.n > 0) {
+    return { ok: false, error: 'العميل عنده فواتير ولا يمكن حذفه' };
+  }
+  run('DELETE FROM customers WHERE id = ?', id);
+  return { ok: true };
+}
+
+export function usersList() {
+  return all('SELECT id, name, email, role, job_title FROM users ORDER BY id');
+}
+
+export function adminCount() {
+  return one("SELECT count(*) AS n FROM users WHERE role = 'admin'").n;
+}
+
+export function createUser({ name, email, password, role, jobTitle }) {
+  const info = run(
+    'INSERT INTO users (name, email, password_hash, role, job_title) VALUES (?, ?, ?, ?, ?)',
+    name,
+    email,
+    hashPassword(password),
+    role,
+    jobTitle
+  );
+  return { id: Number(info.lastInsertRowid) };
+}
+
+export function deleteUser(id) {
+  run('DELETE FROM users WHERE id = ?', id);
+  return { ok: true };
 }

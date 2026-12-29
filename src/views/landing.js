@@ -24,7 +24,7 @@ export function landingPage({ kpis, series, topProducts }) {
         <h1>تحكم في حساباتك ومخزنك<br />من مكان واحد</h1>
         <p>نظام سهل وسريع على الكمبيوتر والموبايل، بالعربي والإنجليزي.</p>
         <div class="hero-actions">
-          <a class="btn" href="/login">جرّب دلوقتي</a>
+          <a class="btn" href="/login">دخول النظام</a>
           <a class="btn btn-ghost" href="#features">شاهد العرض</a>
         </div>
       </div>
@@ -62,9 +62,7 @@ export function landingPage({ kpis, series, topProducts }) {
             const photo = PHOTOS[p.id];
             return `<div class="product-card">
           <div class="product-thumb">${
-            photo
-              ? `<img src="/img/${photo}.jpg" alt="${esc(p.name)}" width="800" height="600" loading="lazy" />`
-              : esc(p.icon)
+            photo ? `<img src="/img/${photo}.jpg" alt="${esc(p.name)}" width="800" height="600" loading="lazy" />` : ''
           }</div>
           <h4>${esc(p.name)}</h4>
           <span>${num(p.qty)} ${esc(p.unit)}</span>
@@ -118,40 +116,13 @@ export function landingPage({ kpis, series, topProducts }) {
     </div>
   </section>
 
-  <section class="section" id="pricing" style="padding-top:0">
-    <div class="section-head">
-      <h2>أسعار واضحة بدون مفاجآت</h2>
-      <p>ابدأ مجانًا 14 يوم، وبعدها اختار الباقة اللي تناسب حجم شغلك.</p>
-    </div>
-    <div class="plans">
-      <div class="plan">
-        <h3>أساسي</h3>
-        <div class="price">199 ج<small> / شهريًا</small></div>
-        <ul><li>مخزن واحد</li><li>فاتورة وطباعة</li><li>تقرير مبيعات يومي</li><li>مستخدم واحد</li></ul>
-        <a class="btn btn-outline" href="/login">ابدأ الآن</a>
-      </div>
-      <div class="plan highlight">
-        <h3>متقدم</h3>
-        <div class="price">399 ج<small> / شهريًا</small></div>
-        <ul><li>مخازن غير محدودة</li><li>تطبيق الموبايل للمندوب والمخزن</li><li>تقارير أرباح ومخزون</li><li>5 مستخدمين وصلاحيات</li></ul>
-        <a class="btn" href="/login">ابدأ الآن</a>
-      </div>
-      <div class="plan">
-        <h3>شركات</h3>
-        <div class="price">799 ج<small> / شهريًا</small></div>
-        <ul><li>كل مميزات المتقدم</li><li>فروع متعددة وتقارير موحدة</li><li>ربط مع المحاسب</li><li>دعم أولوية</li></ul>
-        <a class="btn btn-outline" href="/login">تواصل معنا</a>
-      </div>
-    </div>
-  </section>
-
   <section class="section" style="padding-top:0">
     <div class="cta-band">
       <div>
-        <h2>جاهز تجرب Hesab Pro ERP؟</h2>
-        <p>ثلاث حسابات تجريبية جاهزة: مدير، أمين مخزن، وتاجر.</p>
+        <h2>جاهز تشغّل Hesab Pro ERP؟</h2>
+        <p>حسابات جاهزة للتجربة: مدير، أمين مخزن، وتاجر.</p>
       </div>
-      <a class="btn" href="/login">دخول التجربة</a>
+      <a class="btn" href="/login">دخول النظام</a>
     </div>
   </section>
 </main>
