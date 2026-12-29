@@ -330,3 +330,81 @@ html[dir='ltr'] .side-foot { text-align: left; }
     justify-content: center;
   }
 }
+
+/* ---------------- Phone layout for list tables ----------------
+   labelCells copies each column header onto its cells as data-l on every
+   response, for exactly this: below 560px a row becomes a card and each value
+   is shown with its own label, instead of eight columns behind a sideways
+   scroller. The first cell is the row's title, so it carries no label. */
+@media (max-width: 560px) {
+  .table-wrap {
+    overflow-x: visible;
+  }
+
+  .table-wrap .data {
+    display: block;
+    min-width: 0;
+  }
+
+  .table-wrap .data thead {
+    display: none;
+  }
+
+  .table-wrap .data tbody {
+    display: block;
+  }
+
+  .table-wrap .data tr {
+    display: block;
+    background: #fff;
+    border: 1px solid var(--line, #e2e8f0);
+    border-radius: 12px;
+    padding: 8px 14px;
+    margin-bottom: 10px;
+  }
+
+  .table-wrap .data td {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+    width: auto;
+    border: 0;
+    padding: 5px 0;
+    white-space: normal;
+    text-align: start;
+  }
+
+  .table-wrap .data td::before {
+    content: attr(data-l);
+    flex: none;
+    max-width: 46%;
+    font-size: 12px;
+    font-weight: 600;
+    color: #64748b;
+  }
+
+  .table-wrap .data td:not([data-l])::before {
+    content: none;
+  }
+
+  .table-wrap .data td:first-child {
+    display: block;
+    padding-bottom: 4px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .table-wrap .data td:first-child::before {
+    content: none;
+  }
+
+  .table-wrap .data td:last-child {
+    justify-content: flex-end;
+    width: auto;
+  }
+
+  .table-wrap .data td:empty {
+    display: none;
+  }
+}
