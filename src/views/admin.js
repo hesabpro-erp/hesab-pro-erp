@@ -166,7 +166,7 @@ export function productsPage({ user, products, categories, warehouses = [], flas
               <td class="cell-money">${esc(num(p.qty))} ${esc(p.unit)}</td>
               <td class="cell-muted">${esc(num(p.reorder_level))}</td>
               <td>${p.qty <= p.reorder_level ? '<span class="chip red">ناقص</span>' : '<span class="chip">متاح</span>'}</td>
-              <td><form method="post" action="/app/products" class="inline-form" onsubmit="return confirm('حذف الصنف؟');"><input type="hidden" name="action" value="delete" /><input type="hidden" name="id" value="${p.id}" /><button class="btn btn-sm btn-outline" type="submit">حذف</button></form></td>
+              <td><form method="post" action="/app/products" class="inline-form" data-confirm="حذف الصنف «${esc(p.name)}»؟" onsubmit="return confirm(this.dataset.confirm);"><input type="hidden" name="action" value="delete" /><input type="hidden" name="id" value="${p.id}" /><button class="btn btn-sm btn-outline" type="submit">حذف</button></form></td>
             </tr>`
             )
             .join('\n          ')}
@@ -439,7 +439,7 @@ export function partiesPage({ user, customers, suppliers, flash = '', error = ''
               <td class="cell-muted">${esc(c.city)}</td>
               <td>${esc(money(c.bought))}</td>
               <td class="${c.balance > 0 ? 'cell-strong' : 'cell-muted'}">${esc(money(c.balance))}</td>
-              <td><form method="post" action="/app/parties" class="inline-form" onsubmit="return confirm('حذف العميل؟');"><input type="hidden" name="action" value="delete" /><input type="hidden" name="id" value="${c.id}" /><button class="btn btn-sm btn-outline" type="submit">حذف</button></form></td>
+              <td><form method="post" action="/app/parties" class="inline-form" data-confirm="حذف العميل «${esc(c.name)}»؟" onsubmit="return confirm(this.dataset.confirm);"><input type="hidden" name="action" value="delete" /><input type="hidden" name="id" value="${c.id}" /><button class="btn btn-sm btn-outline" type="submit">حذف</button></form></td>
             </tr>`
             )
             .join('')}
@@ -617,7 +617,7 @@ export function usersPage({ user, users, admins, alerts = 0, flash = '', error =
               <td><span class="chip ${u.role === 'admin' ? 'navy' : ''}">${esc(u.role === 'admin' ? 'مدير' : u.role === 'staff' ? 'موظف' : 'تاجر')}</span></td>
               <td class="cell-muted">${esc(u.job_title)}</td>
               <td class="cell-muted" dir="ltr">${esc(u.email)}</td>
-              <td>${u.id === user.id ? '<span class="cell-muted">حسابك</span>' : `<form method="post" action="/app/admin" class="inline-form" onsubmit="return confirm('حذف هذا المستخدم؟');"><input type="hidden" name="action" value="delete" /><input type="hidden" name="id" value="${u.id}" /><button class="btn btn-sm btn-outline" type="submit">حذف</button></form>`}</td>
+              <td>${u.id === user.id ? '<span class="cell-muted">حسابك</span>' : `<form method="post" action="/app/admin" class="inline-form" data-confirm="حذف المستخدم «${esc(u.name)}» (${esc(u.email)})؟" onsubmit="return confirm(this.dataset.confirm);"><input type="hidden" name="action" value="delete" /><input type="hidden" name="id" value="${u.id}" /><button class="btn btn-sm btn-outline" type="submit">حذف</button></form>`}</td>
             </tr>`
             )
             .join('')}

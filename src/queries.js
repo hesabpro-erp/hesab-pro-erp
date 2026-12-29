@@ -294,6 +294,9 @@ export function createProduct({ name, nameEn, category, cost, price, reorder, qt
 }
 
 export function deleteProduct(id) {
+  if (!one('SELECT id FROM products WHERE id = ?', id)) {
+    return { ok: false, error: 'الصنف غير موجود، ربما حُذف بالفعل' };
+  }
   const used = one('SELECT count(*) AS n FROM sale_items WHERE product_id = ?', id);
   if (used && used.n > 0) {
     return { ok: false, error: 'الصنف مستخدم في فواتير ولا يمكن حذفه' };
@@ -315,6 +318,9 @@ export function createCustomer({ name, phone, city, kind }) {
 }
 
 export function deleteCustomer(id) {
+  if (!one('SELECT id FROM customers WHERE id = ?', id)) {
+    return { ok: false, error: 'العميل غير موجود، ربما حُذف بالفعل' };
+  }
   const used = one('SELECT count(*) AS n FROM sales WHERE customer_id = ?', id);
   if (used && used.n > 0) {
     return { ok: false, error: 'العميل عنده فواتير ولا يمكن حذفه' };
@@ -344,6 +350,9 @@ export function createUser({ name, email, password, role, jobTitle }) {
 }
 
 export function deleteUser(id) {
+  if (!one('SELECT id FROM users WHERE id = ?', id)) {
+    return { ok: false, error: 'المستخدم غير موجود، ربما حُذف بالفعل' };
+  }
   const signed = one('SELECT count(*) AS n FROM sales WHERE user_id = ?', id);
   if (signed && signed.n > 0) {
     return { ok: false, error: 'المستخدم سجّل فواتير، لا يمكن حذفه' };
