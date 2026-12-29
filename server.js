@@ -318,7 +318,7 @@ const server = http.createServer(async (req, res) => {
               detail: [p.sku, p.category, `${stock ? stock.n : 0} في المخزن`],
               consequences: [
                 'هيتشال الصنف ورصيده من كل المخازن.',
-                'لو الصنف مسجّل في فواتير الحذف هيترفض، وهيظهر لك السبب.',
+                'مش هينفع الحذف لو الصنف مسجّل في فواتير، وهيظهر لك السبب.',
                 'الحذف مفيش رجوع فيه.',
               ],
               action: '/app/products/delete',
@@ -489,7 +489,7 @@ const server = http.createServer(async (req, res) => {
               detail: [c.phone, c.city, c.kind],
               consequences: [
                 'رصيد العميل وحسابه هيتشالوا معاه.',
-                'لو العميل عليه فواتير الحذف هيترفض، وهيظهر لك السبب.',
+                'مش هينفع الحذف لو العميل عليه فواتير، وهيظهر لك السبب.',
                 'الحذف مفيش رجوع فيه.',
               ],
               action: '/app/parties/delete',
@@ -546,7 +546,7 @@ const server = http.createServer(async (req, res) => {
               detail: [target.email, target.role === 'admin' ? 'مدير' : target.role === 'staff' ? 'موظف' : 'تاجر', target.job_title],
               consequences: [
                 'الحساب هيتشال ومش هيقدر يدخل تاني.',
-                'لو المستخدم سجّل فواتير الحذف هيترفض، وهيظهر لك السبب.',
+                'مش هينفع الحذف لو المستخدم سجّل فواتير، وهيظهر لك السبب.',
                 'مش هينفع تحذف حسابك انت، ولا آخر مدير في النظام.',
               ],
               action: '/app/admin/delete',

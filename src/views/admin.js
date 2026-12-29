@@ -117,7 +117,7 @@ export function dashboardPage({ user, kpis, series, activity, lowStock, recent, 
           ${recent
             .map(
               (s) => `<tr>
-              <td class="cell-strong">${esc(s.invoice_no)}</td>
+              <td class="cell-strong" dir="ltr">${esc(s.invoice_no)}</td>
               <td>${esc(s.customer)}</td>
               <td class="cell-muted">${esc(s.warehouse)}</td>
               <td class="cell-muted">${esc(s.seller)}</td>
@@ -183,7 +183,7 @@ export function productsPage({ user, products, categories, warehouses = [], flas
             .map(
               (p) => `<tr>
               <td><div class="cell-icon">${productIcon(p.icon)}<div><div class="cell-strong">${esc(p.name)}</div>${p.name_en && p.name_en !== p.name ? `<div class="cell-muted" dir="ltr">${esc(p.name_en)}</div>` : ''}</div></div></td>
-              <td class="cell-muted">${esc(p.sku)}</td>
+              <td class="cell-muted" dir="ltr">${esc(p.sku)}</td>
               <td><span class="chip navy">${esc(p.category)}</span></td>
               <td class="cell-muted cell-money">${esc(money(p.cost))}</td>
               <td class="cell-strong cell-money">${esc(money(p.price))}</td>
@@ -370,7 +370,7 @@ export function purchasesPage({ user, purchases }) {
           ${purchases
             .map(
               (p) => `<tr>
-              <td class="cell-strong">${esc(p.invoice_no)}</td>
+              <td class="cell-strong" dir="ltr">${esc(p.invoice_no)}</td>
               <td>${esc(p.supplier)}</td>
               <td class="cell-muted">${esc(p.warehouse)}</td>
               <td class="cell-muted">${esc(arDate(p.created_at))}</td>
