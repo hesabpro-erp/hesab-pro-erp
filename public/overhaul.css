@@ -281,3 +281,52 @@ html[dir='ltr'] .side-foot { text-align: left; }
 /* keep money columns on one line */
 .table-wrap .data { min-width: 940px; }
 .data td.cell-money { white-space: nowrap; }
+
+/* ---------------- List pager ----------------
+   Sits under the table, outside the horizontal scroller, so a phone never has
+   to scroll sideways to reach it. */
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line, #e2e8f0);
+}
+
+.pager .pg-btn {
+  display: inline-block;
+  border: 1px solid var(--line, #e2e8f0);
+  border-radius: 999px;
+  padding: 7px 18px;
+  font-size: 13px;
+  font-weight: 600;
+  background: #fff;
+  color: #475569;
+  line-height: 1.6;
+}
+
+.pager .pg-btn:hover {
+  border-color: var(--navy, #12314f);
+  color: var(--navy, #12314f);
+}
+
+.pager .pg-btn.is-off {
+  opacity: 0.45;
+  background: #f8fafc;
+  cursor: default;
+}
+
+.pager .pg-pos {
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+}
+
+@media (max-width: 520px) {
+  .pager {
+    justify-content: center;
+  }
+}

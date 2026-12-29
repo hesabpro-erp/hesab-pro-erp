@@ -147,7 +147,7 @@ export function recentSales(limit = 8) {
   );
 }
 
-export function salesList(limit = 60) {
+export function salesList(limit = 60, offset = 0) {
   return all(
     `SELECT s.*, c.name AS customer, w.name AS warehouse, u.name AS seller,
             (SELECT count(*) FROM sale_items si WHERE si.sale_id = s.id) AS lines
@@ -155,9 +155,14 @@ export function salesList(limit = 60) {
      JOIN customers c ON c.id = s.customer_id
      JOIN warehouses w ON w.id = s.warehouse_id
      JOIN users u ON u.id = s.user_id
-     ORDER BY s.created_at DESC LIMIT ?`,
-    limit
+     ORDER BY s.created_at DESC, s.id DESC LIMIT ? OFFSET ?`,
+    limit,
+    offset
   );
+}
+
+export function salesCount() {
+  return one('SELECT count(*) AS n FROM sales').n;
 }
 
 export function salesSummary() {

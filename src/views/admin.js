@@ -24,6 +24,46 @@ function chart(series, { height = 260, label = 'مبيعات يومية' } = {})
   <div class="chart-legend"><span class="sw"></span>${esc(label)}</div>`;
 }
 
+// A list longer than one page gets a pager directly under it. Every link keeps
+// the filters the page was opened with and the language. The page number is
+// clamped into range, so a typed ?page=500 lands on the last page with its rows
+// instead of an empty table under a "page 500 of 12" header.
+function pagerHref(base, params, page) {
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(params || {})) if (v) qs.set(k, String(v));
+  if (page > 1) qs.set('page', String(page));
+  const s = qs.toString();
+  return s ? `${base}?${s}` : base;
+}
+
+function pager({ page = 1, pages = 1, base, params = {}, lang = 'ar' }) {
+  if (!(pages > 1)) return '';
+  const p = Math.min(Math.max(1, page), pages);
+  const keep = { ...params, lang };
+  const prev = p > 1
+    ? `<a class="pg-btn" rel="prev" href="${esc(pagerHref(base, keep, p - 1))}">السابق</a>`
+    : '<span class="pg-btn is-off">السابق</span>';
+  const next = p < pages
+    ? `<a class="pg-btn" rel="next" href="${esc(pagerHref(base, keep, p + 1))}">التالي</a>`
+    : '<span class="pg-btn is-off">التالي</span>';
+  return `<nav class="pager" aria-label="ترقيم الصفحات">${prev}<span class="pg-pos">صفحة ${p} من ${pages}</span>${next}</nav>`;
+}
+
+// "X of Y" for a list header: X is the rows on this page, Y the count query.
+// Numbers only - the card heading already names the thing, so no unit word has
+// to agree with the number in either language.
+function countNote(shown, total) {
+  return `<span class="muted" style="font-weight:500;font-size:13px">— ${esc(num(shown))} من ${esc(num(total))}</span>`;
+}
+
+// Slice a list that is filtered in the view rather than in SQL.
+function pageSlice(list, page, size) {
+  const total = list.length;
+  const pages = Math.max(1, Math.ceil(total / size));
+  const p = Math.min(Math.max(1, page || 1), pages);
+  return { rows: list.slice((p - 1) * size, (p - 1) * size + size), total, pages, page: p };
+}
+
 // A delete asks on its own page, not in a browser dialog: the record's name, what
 // identifies it, what the delete will remove, and a way out. It can be read back
 // in a screenshot, which a native confirm never can.
@@ -135,8 +175,9 @@ export function dashboardPage({ user, kpis, series, activity, lowStock, recent, 
   return adminShell({ user, title: 'لوحة التحكم', active: '/app', content, flash });
 }
 
-export function productsPage({ user, products, categories, warehouses = [], flash, error = '', form = {}, category = 'الكل' }) {
+export function productsPage({ user, products, categories, warehouses = [], flash, error = '', form = {}, category = 'الكل', page = 1, lang = 'ar' }) {
   const filtered = category === 'الكل' ? products : products.filter((p) => p.category === category);
+  const view = pageSlice(filtered, page, 12);
   const content = `
   ${error ? `<div class="alert alert-error">${esc(error)}</div>` : ''}
   <div class="kpi-grid four">
@@ -168,7 +209,7 @@ export function productsPage({ user, products, categories, warehouses = [], flas
 
   <div class="card">
     <div class="card-head">
-      <h3>المنتجات</h3>
+      <h3>المنتجات ${countNote(view.rows.length, view.total)}</h3>
       <div class="filters">
         ${['الكل', ...categories]
           .map((c) => `<a class="${c === category ? 'on' : ''}" href="/app/products${c === 'الكل' ? '' : `?category=${encodeURIComponent(c)}`}">${esc(c)}</a>`)
@@ -179,7 +220,7 @@ export function productsPage({ user, products, categories, warehouses = [], flas
       <table class="data">
         <thead><tr><th>الصنف</th><th>الكود</th><th>التصنيف</th><th>التكلفة</th><th>سعر البيع</th><th>المخزون</th><th>حد الطلب</th><th>الحالة</th><th></th></tr></thead>
         <tbody>
-          ${filtered
+          ${view.rows
             .map(
               (p) => `<tr>
               <td><div class="cell-icon">${productIcon(p.icon)}<div><div class="cell-strong">${esc(p.name)}</div>${p.name_en && p.name_en !== p.name ? `<div class="cell-muted" dir="ltr">${esc(p.name_en)}</div>` : ''}</div></div></td>
@@ -197,12 +238,14 @@ export function productsPage({ user, products, categories, warehouses = [], flas
         </tbody>
       </table>
     </div>
+    ${pager({ page: view.page, pages: view.pages, base: '/app/products', params: { category: category === 'الكل' ? '' : category }, lang })}
   </div>`;
 
   return adminShell({ user, title: 'المنتجات', active: '/app/products', content, flash });
 }
 
-export function inventoryPage({ user, totals, lowStock, matrix, warehouses, products, flash }) {
+export function inventoryPage({ user, totals, lowStock, matrix, warehouses, products, flash, page = 1, lang = 'ar' }) {
+  const matrixView = pageSlice(matrix, page, 18);
   const content = `
   <div class="kpi-grid four">
     ${kpi('قيمة المخزون', money(totals.reduce((a, w) => a + w.value, 0)), 'كل المخازن')}
@@ -269,13 +312,12 @@ export function inventoryPage({ user, totals, lowStock, matrix, warehouses, prod
   </div>
 
   <div class="card">
-    <div class="card-head"><h3>توزيع المخزون على المخازن</h3><span class="muted">أول 18 صنف</span></div>
+    <div class="card-head"><h3>توزيع المخزون على المخازن ${countNote(matrixView.rows.length, matrixView.total)}</h3></div>
     <div class="table-wrap">
       <table class="data">
         <thead><tr><th>الصنف</th>${warehouses.map((w) => `<th>${esc(w.name)}</th>`).join('')}<th>الإجمالي</th></tr></thead>
         <tbody>
-          ${matrix
-            .slice(0, 18)
+          ${matrixView.rows
             .map((row) => {
               const cells = warehouses
                 .map((w) => {
@@ -289,12 +331,13 @@ export function inventoryPage({ user, totals, lowStock, matrix, warehouses, prod
         </tbody>
       </table>
     </div>
+    ${pager({ page: matrixView.page, pages: matrixView.pages, base: '/app/inventory', lang })}
   </div>`;
 
   return adminShell({ user, title: 'المخازن', active: '/app/inventory', content, flash });
 }
 
-export function salesPage({ user, sales, summary, flash, customers, products, warehouses }) {
+export function salesPage({ user, sales, summary, flash, customers, products, warehouses, total = sales.length, page = 1, pages = 1, lang = 'ar' }) {
   const content = `
   <div class="kpi-grid four">
     ${kpi('إجمالي المبيعات', money(summary.total), `${countLabel(summary.invoices, 'فاتورة واحدة', 'فواتير', 'فاتورة', 'فاتورتين')}`)}
@@ -325,7 +368,7 @@ export function salesPage({ user, sales, summary, flash, customers, products, wa
   </div>
 
   <div class="card">
-    <div class="card-head"><h3>سجل الفواتير</h3><span class="muted">آخر ${esc(countLabel(sales.length, 'فاتورة واحدة', 'فواتير', 'فاتورة', 'فاتورتين'))}</span></div>
+    <div class="card-head"><h3>سجل الفواتير ${countNote(sales.length, total)}</h3></div>
     <div class="table-wrap">
       <table class="data">
         <thead><tr><th>رقم الفاتورة</th><th>العميل</th><th>المخزن</th><th>القناة</th><th>البائع</th><th>التاريخ</th><th>الإجمالي</th><th>الحالة</th><th></th></tr></thead>
@@ -348,6 +391,7 @@ export function salesPage({ user, sales, summary, flash, customers, products, wa
         </tbody>
       </table>
     </div>
+    ${pager({ page, pages, base: '/app/sales', lang })}
   </div>`;
 
   return adminShell({ user, title: 'المبيعات', active: '/app/sales', content, flash });
@@ -431,7 +475,8 @@ export function accountsPage({ user, summary, transactions }) {
   return adminShell({ user, title: 'الحسابات', active: '/app/accounts', content });
 }
 
-export function partiesPage({ user, customers, suppliers, flash = '', error = '', form = {} }) {
+export function partiesPage({ user, customers, suppliers, flash = '', error = '', form = {}, page = 1, lang = 'ar' }) {
+  const custView = pageSlice(customers, page, 10);
   const content = `
   ${error ? `<div class="alert alert-error">${esc(error)}</div>` : ''}
   <div class="kpi-grid four">
@@ -452,12 +497,12 @@ export function partiesPage({ user, customers, suppliers, flash = '', error = ''
     </form>
   </div>
   <div class="card">
-    <div class="card-head"><h3>العملاء</h3><span class="muted">${esc(countLabel(customers.length, 'عميل واحد', 'عملاء', 'عميل', 'عميلين'))}</span></div>
+    <div class="card-head"><h3>العملاء ${countNote(custView.rows.length, custView.total)}</h3></div>
     <div class="table-wrap">
       <table class="data">
         <thead><tr><th>العميل</th><th>النوع</th><th>الهاتف</th><th>المدينة</th><th>إجمالي المشتريات</th><th>الرصيد</th><th></th></tr></thead>
         <tbody>
-          ${customers
+          ${custView.rows
             .map(
               (c) => `<tr>
               <td class="cell-strong">${esc(c.name)}</td>
@@ -473,6 +518,7 @@ export function partiesPage({ user, customers, suppliers, flash = '', error = ''
         </tbody>
       </table>
     </div>
+    ${pager({ page: custView.page, pages: custView.pages, base: '/app/parties', lang })}
   </div>
   <div class="card">
     <div class="card-head"><h3>الموردون</h3><span class="muted">${esc(countLabel(suppliers.length, 'مورد واحد', 'موردين', 'مورد', 'موردين'))}</span></div>

@@ -1,5 +1,8 @@
 // Hesab Pro vocabulary for the bilingual layer (Arabic -> English).
 export const HESAB = {
+  "السابق": "Previous",
+  "التالي": "Next",
+  "ترقيم الصفحات": "Pagination",
   "عند حد الطلب أو أقل": "At or below reorder level",
   "أصناف عند حد الطلب أو أقل": "Items at or below reorder level",
   "مدير المخازن": "Warehouse manager",

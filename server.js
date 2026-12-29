@@ -96,6 +96,16 @@ function serveStatic(req, res, pathname) {
   return true;
 }
 
+// A list page takes ?page=N, clamped into range so an out-of-range link never
+// shows an empty list. Page size is the list's own, unchanged.
+function pageArgs(url, limit, total) {
+  const pages = Math.max(1, Math.ceil(total / limit));
+  let page = Number.parseInt(url.searchParams.get('page') || '1', 10);
+  if (!Number.isFinite(page) || page < 1) page = 1;
+  if (page > pages) page = pages;
+  return { page, pages, limit, offset: (page - 1) * limit };
+}
+
 function homeFor(user) {
   if (!user) return '/login';
   if (user.role === 'staff') return '/m/warehouse';
@@ -288,6 +298,8 @@ const server = http.createServer(async (req, res) => {
             categories,
             warehouses: q.warehouses(),
             category: url.searchParams.get('category') || 'الكل',
+            page: Number(url.searchParams.get('page') || '1'),
+            lang: res.lang,
             flash: msg,
             error: err,
             form: {
@@ -401,6 +413,8 @@ const server = http.createServer(async (req, res) => {
             matrix: [...byProduct.values()],
             warehouses: q.warehouses(),
             products: q.stockByProduct(),
+            page: Number(url.searchParams.get('page') || '1'),
+            lang: res.lang,
             flash: msg,
           })
         );
@@ -408,11 +422,17 @@ const server = http.createServer(async (req, res) => {
       }
 
       if (pathname === '/app/sales') {
+        const salesTotal = q.salesCount();
+        const pgSales = pageArgs(url, 40, salesTotal);
         sendHtml(
           res,
           admin.salesPage({
             user,
-            sales: q.salesList(40),
+            sales: q.salesList(40, pgSales.offset),
+            total: salesTotal,
+            page: pgSales.page,
+            pages: pgSales.pages,
+            lang: res.lang,
             summary: q.salesSummary(),
             customers: q.customersList(),
             products: q.stockByProduct(),
@@ -591,7 +611,7 @@ const server = http.createServer(async (req, res) => {
       }
 
       if (pathname === '/app/parties' && req.method === 'GET') {
-        sendHtml(res, admin.partiesPage({ user, customers: q.customersList(), suppliers: q.suppliersList(), flash: msg, error: err }));
+        sendHtml(res, admin.partiesPage({ user, customers: q.customersList(), suppliers: q.suppliersList(), flash: msg, error: err, page: Number(url.searchParams.get('page') || '1'), lang: res.lang }));
         return;
       }
 
