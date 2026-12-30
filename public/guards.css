@@ -87,3 +87,15 @@ img, svg, video, canvas { max-width: 100%; height: auto; }
   .table-wrap table.data th.money, .table-wrap table.data td.money { white-space: nowrap; }
   .table-wrap .cell-strong, .table-wrap table.data .cell-strong { min-width: 0; }
 }
+
+/* layout-fix: a card that holds a data table takes the full row instead of one grid column */
+@media (min-width: 901px) {
+  .grid-2 > .card:has(.table-wrap table), .grid-3 > .card:has(.table-wrap table),
+  .split-2-1 > .card:has(.table-wrap table) { grid-column: 1 / -1; }
+}
+
+/* layout-fix: a short numeric or action cell keeps its width instead of collapsing to one digit per line */
+@media (min-width: 901px) {
+  .table-wrap table.data td:last-child, .table-wrap table.data th:last-child { white-space: nowrap; }
+}
+.lang-switch, .lang-switch a { white-space: nowrap; }
